@@ -22,6 +22,7 @@ export class MarketDataStream {
   private priceCallbacks: Array<(data: MarketData) => void> = [];
   private _lastSuccessfulPoll: number = 0;
   private dexAdapter: IDexAdapter | null = null;
+  private wsSubscribed = false;
 
   constructor(config: MarketDataConfig, redis: Redis, dexAdapter?: IDexAdapter) {
     this.config = config;
@@ -30,17 +31,55 @@ export class MarketDataStream {
   }
 
   async connect(): Promise<void> {
+    // 1. 优先使用 WebSocket 订阅 (低延迟, 推模式)
+    if (this.dexAdapter?.subscribeToMarketData) {
+      this.tryWebSocketSubscribe();
+    }
+
+    // 2. REST 轮询作为备用 (每 3 秒)
     await this.pollAllMids();
     this.pollingInterval = setInterval(() => this.pollAllMids(), 3000);
     this.pollingInterval.unref();
-    console.log(`[MarketData] Started polling for symbols: ${this.config.symbols.join(', ')}`);
+
+    console.log(`[MarketData] Started: ${this.config.symbols.join(', ')} (WS: ${this.wsSubscribed ? 'yes' : 'no'}, poll fallback: yes)`);
+  }
+
+  private tryWebSocketSubscribe(): void {
+    if (!this.dexAdapter?.subscribeToMarketData) return;
+
+    for (const symbol of this.config.symbols) {
+      this.dexAdapter.subscribeToMarketData(symbol, (data) => {
+        const marketData: MarketData = {
+          symbol: data.symbol,
+          lastPrice: data.lastPrice,
+          bidPrice: data.bidPrice,
+          askPrice: data.askPrice,
+          volume24h: 0,
+          timestamp: data.timestamp,
+        };
+
+        this.latestPrices.set(symbol, marketData);
+        this.writeToRedis(marketData);
+        for (const cb of this.priceCallbacks) {
+          cb(marketData);
+        }
+      });
+    }
+
+    this.wsSubscribed = true;
   }
 
   private async pollAllMids(): Promise<void> {
     for (const symbol of this.config.symbols) {
       try {
-        const marketData = await this.fetchLighterPrice(symbol);
+        const marketData = await this.fetchPrice(symbol);
         if (!marketData) continue;
+
+        // WebSocket 已有最新数据, 跳过轮询更新 (避免覆盖 WS 的更低延迟数据)
+        const existing = this.latestPrices.get(symbol);
+        if (existing && this.wsSubscribed && existing.timestamp > marketData.timestamp - 100) {
+          continue;
+        }
 
         this.latestPrices.set(symbol, marketData);
         this.writeToRedis(marketData);
@@ -54,7 +93,7 @@ export class MarketDataStream {
     this._lastSuccessfulPoll = Date.now();
   }
 
-  private async fetchLighterPrice(symbol: string): Promise<MarketData | null> {
+  private async fetchPrice(symbol: string): Promise<MarketData | null> {
     if (!this.dexAdapter || !this.dexAdapter.getMidPrice) return null;
     try {
       const priceData = await this.dexAdapter.getMidPrice(symbol);
@@ -69,7 +108,7 @@ export class MarketDataStream {
         };
       }
     } catch (err) {
-      console.warn(`[MarketData] Lighter price fetch failed for ${symbol}:`, (err as Error).message);
+      console.warn(`[MarketData] Price fetch failed for ${symbol}:`, (err as Error).message);
     }
     return null;
   }
@@ -105,7 +144,9 @@ export class MarketDataStream {
 
   public getConnectionStatus(): string {
     const elapsed = Date.now() - this._lastSuccessfulPoll;
-    return elapsed < 15000 ? 'connected' : 'disconnected';
+    if (elapsed < 15000) return 'connected';
+    if (this.wsSubscribed) return 'ws_active';  // WebSocket 活跃
+    return 'disconnected';
   }
 
   async disconnect(): Promise<void> {
@@ -113,6 +154,13 @@ export class MarketDataStream {
       clearInterval(this.pollingInterval);
       this.pollingInterval = null;
     }
+
+    if (this.dexAdapter?.unsubscribeFromMarketData && this.wsSubscribed) {
+      for (const symbol of this.config.symbols) {
+        this.dexAdapter.unsubscribeFromMarketData(symbol);
+      }
+    }
+
     this.redis.disconnect();
   }
 }

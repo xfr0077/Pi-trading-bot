@@ -19,4 +19,8 @@ export interface IDexAdapter {
 
   getName(): string;
   getCapabilities(): DexCapabilities;
+
+  // 可选的 WebSocket 行情订阅
+  subscribeToMarketData?(symbol: string, callback: (data: { symbol: string; lastPrice: number; bidPrice: number; askPrice: number; timestamp: number }) => void): void;
+  unsubscribeFromMarketData?(symbol: string): void;
 }

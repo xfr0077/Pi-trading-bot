@@ -112,7 +112,7 @@ export class SignalRouter {
     this.orderManager = new OrderManager();
     this.sqliteStore = new SqliteStore(config.sqlitePath);
     this.timeoutManager = new OrderTimeoutManager();
-    // 从注册表动态创�?DEX Adapter
+    // 从注册表动态创�?DEX Adapter
     const { createDexAdapter } = require('./dex');
     if (config.paperTrading) {
       this.dexAdapter = createDexAdapter('paper-trading');
@@ -168,12 +168,12 @@ export class SignalRouter {
         if (order.orderId) {
           await this.dexAdapter.cancelOrder(order.orderId).catch(() => {});
         }
-        // 更新本地状�?
+        // 更新本地状�?
         order.status = 'cancelled';
         order.updatedAt = now;
         this.sqliteStore.saveOrder(order);
         this.riskEngine.updateShadowPosition(order.symbol, -parseFloat(order.size));
-        // �?positionTracker 中移�?
+        // �?positionTracker 中移�?
         this.positionTracker.removeOpenOrder(order.clientOrderId);
         expiredCount++;
       }
@@ -182,7 +182,7 @@ export class SignalRouter {
       console.log(`[SignalRouter] Cleaned up ${expiredCount} expired orders`);
     }
 
-    // 同步数据库中未过期的挂单�?positionTracker
+    // 同步数据库中未过期的挂单�?positionTracker
     const validOrders = openOrders.filter(o => !o.expiresAt || o.expiresAt >= now || o.status !== 'submitted');
     for (const order of validOrders) {
       this.positionTracker.addOpenOrder(order.clientOrderId, {
@@ -201,7 +201,7 @@ export class SignalRouter {
       console.log(`[SignalRouter] Synced ${openOrders.length} open orders to positionTracker`);
     }
 
-    // 从数据库恢复 SLTP 监控（之前成交的订单�?
+    // 从数据库恢复 SLTP 监控（之前成交的订单�?
     const filledOrders = this.sqliteStore.getFilledOrdersWithSLTP();
     for (const order of filledOrders) {
       this.sltpMonitor.addOrder({
@@ -221,7 +221,7 @@ export class SignalRouter {
       console.log(`[SignalRouter] Restored ${filledOrders.length} SLTP monitors from database`);
     }
 
-    // �?SQLite 恢复信号历史
+    // �?SQLite 恢复信号历史
     const savedSignals = this.sqliteStore.getRecentSignals(this.MAX_SIGNAL_HISTORY);
     if (savedSignals.length > 0) {
       this.signalHistory = savedSignals;
@@ -254,7 +254,7 @@ export class SignalRouter {
       async () => (await this.dexAdapter.getOpenOrders()).map(o => this.mapDexOpenOrder(o)),
     );
 
-    // 首次同步持仓，确保信号到达前有数�?
+    // 首次同步持仓，确保信号到达前有数�?
     try {
       const dexPositions = await this.dexAdapter.getPositions();
       const dexOrders = await this.dexAdapter.getOpenOrders();
@@ -292,10 +292,10 @@ export class SignalRouter {
       console.warn('[SignalRouter] Initial position fetch failed, will rely on polling:', err);
     }
 
-    // 加载 instruments（通过 getCapabilities 获取 DEX 能力�?
+    // 加载 instruments（通过 getCapabilities 获取 DEX 能力�?
     await this.loadInstruments();
 
-    // 启动订单状态轮询（REST API 无推送，需主动查询�?
+    // 启动订单状态轮询（REST API 无推送，需主动查询�?
     this.startOrderStatusPolling();
   }
 
@@ -359,7 +359,7 @@ export class SignalRouter {
               });
             }
           } else {
-            // 交易所查不到，检查是否有对应持仓来判断是否成�?
+            // 交易所查不到，检查是否有对应持仓来判断是否成�?
             const position = positionMap.get(localOrder.symbol);
             if (position && position.size > 0) {
               console.log(`[SignalRouter] Order ${localOrder.clientOrderId} likely filled (position exists for ${localOrder.symbol})`);
@@ -782,7 +782,7 @@ export class SignalRouter {
     };
 
     // 去重检查（需要在挂单检查和风控检查之前）
-    // 1. �?signalId 去重
+    // 1. �?signalId 去重
     const now = Date.now();
     const lastSeen = this.seenSignals.get(signal.signalId);
     if (lastSeen && now - lastSeen < this.TTL_MS) {
@@ -790,7 +790,7 @@ export class SignalRouter {
     }
     this.seenSignals.set(signal.signalId, now);
 
-    // 2. �?symbol+action 去重窗口�?0 秒内同一方向信号只接受一次，�?Python AI 重复发送）
+    // 2. �?symbol+action 去重窗口�?0 秒内同一方向信号只接受一次，�?Python AI 重复发送）
     const actionKey = `${signal.symbol}:${signal.action}`;
     const lastActionTime = this.seenActions.get(actionKey);
     if (lastActionTime && now - lastActionTime < 30_000) {
@@ -821,7 +821,7 @@ export class SignalRouter {
       }
     }
 
-    // 挂单检查：同一 symbol 有待成交订单，不再新�?
+    // 挂单检查：同一 symbol 有待成交订单，不再新�?
     const pendingOrders = this.positionTracker.getOpenOrders();
     for (const [_, order] of pendingOrders) {
       if (order.symbol === signal.symbol) {
@@ -829,7 +829,7 @@ export class SignalRouter {
       }
     }
 
-    // 通过队列（默认直接通过�?
+    // 通过队列（默认直接通过�?
     const processedSignal = await this.signalQueue.enqueue(signal);
 
     // P0 Fix: Use totalBalance for portfolio value, not availableBalance
@@ -876,7 +876,7 @@ export class SignalRouter {
       takeProfit,
     });
 
-    // 提交�?DEX（使用市价单�?
+    // 提交�?DEX（使用市价单�?
     const ttlMs = this.config.signalTtlMs;
     const expiresAt = Date.now() + ttlMs;
     const orderForSubmit: Order = {
@@ -907,7 +907,7 @@ export class SignalRouter {
       price: currentPriceData.lastPrice,
     };
 
-    // 同步�?positionTracker（必须在 submitOrder 之前，确�?handleOrderUpdate 能正确移除）
+    // 同步�?positionTracker（必须在 submitOrder 之前，确�?handleOrderUpdate 能正确移除）
     this.positionTracker.addOpenOrder(order.clientOrderId, {
       orderId: '',
       symbol: order.symbol,
@@ -936,7 +936,7 @@ export class SignalRouter {
     // C5: Update shadow position AFTER successful submission, using dynamicSize
     this.riskEngine.updateShadowPosition(signal.symbol, dynamicSize);
 
-    // 设置超时定时�?
+    // 设置超时定时�?
     this.timeoutManager.schedule(order.clientOrderId, ttlMs, async () => {
       const currentOrder = this.orderManager.getOrder(order.clientOrderId);
       if (currentOrder && !['filled', 'cancelled', 'rejected'].includes(currentOrder.status)) {
@@ -946,7 +946,7 @@ export class SignalRouter {
       }
     });
 
-    // 持久�?
+    // 持久�?
     this.sqliteStore.saveOrder({
       clientOrderId: order.clientOrderId,
       orderId: exchangeOrderId,
@@ -977,7 +977,7 @@ export class SignalRouter {
     const order = this.orderManager.getOrder(update.clientOrderId);
     if (!order) return;
 
-    // 竞态防护：终态订单拒绝任何状态变�?
+    // 竞态防护：终态订单拒绝任何状态变�?
     if (['filled', 'cancelled', 'rejected'].includes(order.status)) {
       console.log(`[SignalRouter] Order ${update.clientOrderId} already in terminal state ${order.status}, ignoring update to ${update.status}`);
       return;
@@ -995,7 +995,7 @@ export class SignalRouter {
       const fillPnl = this.positionTracker.onOrderFilled(order.symbol, order.side, order.size, fillPrice);
       this.positionTracker.removeOpenOrder(order.clientOrderId);
       // Correctly update position in SQLite: reduce existing if opposite direction
-      // 使用 PositionTracker 的最新数据（�?realizedPnl），确保与内存一�?
+      // 使用 PositionTracker 的最新数据（�?realizedPnl），确保与内存一�?
       const newSide = order.side === 'buy' ? 'long' : 'short';
       const newSize = order.size;
       const updatedPos = this.positionTracker.getPosition(order.symbol);
@@ -1018,7 +1018,7 @@ export class SignalRouter {
       }
       this.timeoutManager.cancel(order.clientOrderId);
 
-      // Record trade history for every fill �?使用 PositionTracker 算出的实际盈�?
+      // Record trade history for every fill �?使用 PositionTracker 算出的实际盈�?
       this.sqliteStore.addTradeHistory({
         orderId: order.orderId || order.clientOrderId,
         symbol: order.symbol,
@@ -1053,7 +1053,7 @@ export class SignalRouter {
       this.positionTracker.removeOpenOrder(order.clientOrderId);
     }
 
-    // 更新并保存订�?(use fresh snapshot from xstate)
+    // 更新并保存订�?(use fresh snapshot from xstate)
     this.sqliteStore.saveOrder({
       clientOrderId: updatedOrder.clientOrderId,
       orderId: updatedOrder.orderId,
@@ -1092,7 +1092,7 @@ export class SignalRouter {
             maxSlippageBps: call.request.maxSlippageBps,
           });
 
-          // 将当前仓位信息返回给 AI，让 AI 感知到自己在做什�?
+          // 将当前仓位信息返回给 AI，让 AI 感知到自己在做什�?
           const pos = this.positionTracker.getPositions().get(call.request.symbol);
           const positionPayload = pos && pos.size > 0 ? {
             symbol: pos.symbol,
@@ -1116,6 +1116,28 @@ export class SignalRouter {
       },
       HealthCheck: async (_call: any, callback: grpc.sendUnaryData<any>) => {
         callback(null, { healthy: true, version: '0.1.0' });
+      },
+      GetAllPositions: async (_call: any, callback: grpc.sendUnaryData<any>) => {
+        try {
+          const positions = this.positionTracker.getPositions();
+          const posList: any[] = [];
+          for (const [symbol, pos] of positions) {
+            if (pos.size > 0) {
+              posList.push({
+                symbol: pos.symbol,
+                side: pos.side,
+                size: String(pos.size),
+                entry_price: String(pos.entryPrice),
+                unrealized_pnl: String(pos.unrealizedPnl.toFixed(2)),
+                realized_pnl: String(pos.realizedPnl.toFixed(2)),
+              });
+            }
+          }
+          callback(null, { positions: posList });
+        } catch (err) {
+          console.error('[SignalRouter] GetAllPositions error:', err);
+          callback({ code: grpc.status.INTERNAL, details: 'Internal error' }, null);
+        }
       },
     });
 

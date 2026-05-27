@@ -762,6 +762,43 @@ export class HyperliquidAdapter implements IDexAdapter {
   }
 
   // ============================================================
+  // WebSocket 行情订阅 (取代 REST 轮询)
+  // ============================================================
+
+  private marketDataCallbacks = new Map<string, Array<(data: { symbol: string; lastPrice: number; bidPrice: number; askPrice: number; timestamp: number }) => void>>();
+
+  subscribeToMarketData(symbol: string, callback: (data: { symbol: string; lastPrice: number; bidPrice: number; askPrice: number; timestamp: number }) => void): void {
+    const cbs = this.marketDataCallbacks.get(symbol) || [];
+    cbs.push(callback);
+    this.marketDataCallbacks.set(symbol, cbs);
+
+    // 订阅 WebSocket bbo 频道 (best bid/offer)
+    if (this.wsManager) {
+      this.wsManager.subscribe(`bbo:${symbol}`, (msg: any) => {
+        const coin = msg.data.coin;
+        const bboCallbacks = this.marketDataCallbacks.get(coin);
+        if (bboCallbacks) {
+          const data = {
+            symbol: coin,
+            lastPrice: (parseFloat(msg.data.bids?.[0]?.px || '0') + parseFloat(msg.data.asks?.[0]?.px || '0')) / 2,
+            bidPrice: parseFloat(msg.data.bids?.[0]?.px || '0'),
+            askPrice: parseFloat(msg.data.asks?.[0]?.px || '0'),
+            timestamp: Date.now(),
+          };
+          for (const cb of bboCallbacks) cb(data);
+        }
+      });
+    }
+
+    console.log(`[HL] Subscribed to market data (WebSocket): ${symbol}`);
+  }
+
+  unsubscribeFromMarketData(symbol: string): void {
+    this.marketDataCallbacks.delete(symbol);
+    console.log(`[HL] Unsubscribed from market data: ${symbol}`);
+  }
+
+  // ============================================================
   // 内部方法
   // ============================================================
 
@@ -838,7 +875,7 @@ export class HyperliquidAdapter implements IDexAdapter {
       } catch {
         // silent
       }
-    }, 10000);
+    }, 30000); // 降低到 30s 一次 (WebSocket 已是主数据源)
     this.pollTimer.unref();
   }
 }

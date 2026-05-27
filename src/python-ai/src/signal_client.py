@@ -175,6 +175,31 @@ class SignalClient:
         except Exception:
             return False
 
+    async def get_all_positions(self) -> dict[str, PositionInfo]:
+        """获取所有持仓, 用于重启后同步本地状态"""
+        try:
+            response = await self.stub.GetAllPositions(
+                signal_pb2.GetPositionsRequest(symbol=""),
+                timeout=10.0,
+            )
+            positions = {}
+            for p in response.positions:
+                pos = PositionInfo(
+                    symbol=p.symbol,
+                    side=p.side,
+                    size=p.size,
+                    entry_price=p.entry_price,
+                    unrealized_pnl=p.unrealized_pnl,
+                    realized_pnl=p.realized_pnl,
+                )
+                if p.side and float(p.size) > 0:
+                    positions[p.symbol] = pos
+            return positions
+        except grpc.RpcError:
+            return {}
+        except Exception:
+            return {}
+
     async def close(self) -> None:
         if self._owns_channel and self.channel is not None:
             await self.channel.close()

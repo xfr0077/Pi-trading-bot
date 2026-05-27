@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import time
 import aiohttp
 from dotenv import load_dotenv
@@ -15,7 +16,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 PING_INTERVAL = 5
-PING_URL = "http://ts-engine:80/api/ping"
+PING_URL = os.getenv("PING_URL", "http://localhost:3000/api/ping")
 HALF_OPEN_INTERVAL = 30
 
 
@@ -99,6 +100,29 @@ async def main():
         async with SignalClient(target=config.ts_engine_grpc_url) as client:
             # Update health_task with real client reference
             health_task = asyncio.create_task(health_check_loop(health, client))
+
+            # 首次启动: 从 TS Engine 同步全量持仓 (解决重启后本地状态 ≠ 链上状态)
+            try:
+                synced = await client.get_all_positions()
+                for sym, pos in synced.items():
+                    current_positions[sym] = pos
+                    logger.info(f"Position synced: {sym} {pos.side} size={pos.size}")
+                logger.info(f"Synced {len(synced)} positions from TS Engine on startup")
+            except Exception as e:
+                logger.warning(f"Initial position sync failed (non-fatal): {e}")
+
+            # 定期持仓同步 (每 60 秒, 防止 Ack 丢失导致状态不一致)
+            async def periodic_position_sync():
+                while True:
+                    await asyncio.sleep(60)
+                    try:
+                        synced = await client.get_all_positions()
+                        for sym, pos in synced.items():
+                            current_positions[sym] = pos
+                    except Exception:
+                        pass
+
+            sync_task = asyncio.create_task(periodic_position_sync())
 
             async for data in reader.stream():
                 # Always record success every tick (outside time gate)
@@ -203,6 +227,11 @@ async def main():
         try:
             await health_task
         except asyncio.CancelledError:
+            pass
+        try:
+            sync_task.cancel()
+            await sync_task
+        except (asyncio.CancelledError, NameError):
             pass
 
 

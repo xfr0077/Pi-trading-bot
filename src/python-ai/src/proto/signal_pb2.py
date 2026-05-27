@@ -14,7 +14,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0csignal.proto\x12\x06signal\"\x82\x02\n\rTradingSignal\x12\x11\n\tsignal_id\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x0e\n\x06\x61\x63tion\x18\x03 \x01(\t\x12\x11\n\tstop_loss\x18\x04 \x01(\x01\x12\x13\n\x0btake_profit\x18\x05 \x01(\x01\x12\x12\n\nconfidence\x18\x06 \x01(\x01\x12\x15\n\rposition_size\x18\x07 \x01(\x01\x12\x11\n\ttimestamp\x18\x08 \x01(\x03\x12\x14\n\x0csignal_price\x18\t \x01(\x01\x12\x18\n\x10max_slippage_bps\x18\n \x01(\x05\x12\x14\n\x0corder_ttl_ms\x18\x0b \x01(\x03\x12\x12\n\norder_type\x18\x0c \x01(\t\"@\n\tSignalAck\x12\x11\n\tsignal_id\x18\x01 \x01(\t\x12\x10\n\x08\x61\x63\x63\x65pted\x18\x02 \x01(\x08\x12\x0e\n\x06reason\x18\x03 \x01(\t\"\x0f\n\rHealthRequest\"2\n\x0eHealthResponse\x12\x0f\n\x07healthy\x18\x01 \x01(\x08\x12\x0f\n\x07version\x18\x02 \x01(\t2\x85\x01\n\rSignalService\x12\x36\n\nSendSignal\x12\x15.signal.TradingSignal\x1a\x11.signal.SignalAck\x12<\n\x0bHealthCheck\x12\x15.signal.HealthRequest\x1a\x16.signal.HealthResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0csignal.proto\x12\x06signal\"\x82\x02\n\rTradingSignal\x12\x11\n\tsignal_id\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x0e\n\x06\x61\x63tion\x18\x03 \x01(\t\x12\x11\n\tstop_loss\x18\x04 \x01(\t\x12\x13\n\x0btake_profit\x18\x05 \x01(\t\x12\x12\n\nconfidence\x18\x06 \x01(\x01\x12\x15\n\rposition_size\x18\x07 \x01(\t\x12\x11\n\ttimestamp\x18\x08 \x01(\x03\x12\x14\n\x0csignal_price\x18\t \x01(\t\x12\x18\n\x10max_slippage_bps\x18\n \x01(\x05\x12\x14\n\x0corder_ttl_ms\x18\x0b \x01(\x03\x12\x12\n\norder_type\x18\x0c \x01(\t\"}\n\x0cPositionInfo\x12\x0e\n\x06symbol\x18\x01 \x01(\t\x12\x0c\n\x04side\x18\x02 \x01(\t\x12\x0c\n\x04size\x18\x03 \x01(\t\x12\x13\n\x0b\x65ntry_price\x18\x04 \x01(\t\x12\x16\n\x0eunrealized_pnl\x18\x05 \x01(\t\x12\x14\n\x0crealized_pnl\x18\x06 \x01(\t\"h\n\tSignalAck\x12\x11\n\tsignal_id\x18\x01 \x01(\t\x12\x10\n\x08\x61\x63\x63\x65pted\x18\x02 \x01(\x08\x12\x0e\n\x06reason\x18\x03 \x01(\t\x12&\n\x08position\x18\x04 \x01(\x0b\x32\x14.signal.PositionInfo\"\x0f\n\rHealthRequest\"2\n\x0eHealthResponse\x12\x0f\n\x07healthy\x18\x01 \x01(\x08\x12\x0f\n\x07version\x18\x02 \x01(\t\"%\n\x13GetPositionsRequest\x12\x0e\n\x06symbol\x18\x01 \x01(\t\"?\n\x14GetPositionsResponse\x12\'\n\tpositions\x18\x01 \x03(\x0b\x32\x14.signal.PositionInfo2\xd3\x01\n\rSignalService\x12\x36\n\nSendSignal\x12\x15.signal.TradingSignal\x1a\x11.signal.SignalAck\x12<\n\x0bHealthCheck\x12\x15.signal.HealthRequest\x1a\x16.signal.HealthResponse\x12L\n\x0fGetAllPositions\x12\x1b.signal.GetPositionsRequest\x1a\x1c.signal.GetPositionsResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -23,12 +23,18 @@ if _descriptor._USE_C_DESCRIPTORS == False:
   DESCRIPTOR._options = None
   _globals['_TRADINGSIGNAL']._serialized_start=25
   _globals['_TRADINGSIGNAL']._serialized_end=283
-  _globals['_SIGNALACK']._serialized_start=285
-  _globals['_SIGNALACK']._serialized_end=349
-  _globals['_HEALTHREQUEST']._serialized_start=351
-  _globals['_HEALTHREQUEST']._serialized_end=366
-  _globals['_HEALTHRESPONSE']._serialized_start=368
-  _globals['_HEALTHRESPONSE']._serialized_end=418
-  _globals['_SIGNALSERVICE']._serialized_start=421
-  _globals['_SIGNALSERVICE']._serialized_end=554
+  _globals['_POSITIONINFO']._serialized_start=285
+  _globals['_POSITIONINFO']._serialized_end=410
+  _globals['_SIGNALACK']._serialized_start=412
+  _globals['_SIGNALACK']._serialized_end=516
+  _globals['_HEALTHREQUEST']._serialized_start=518
+  _globals['_HEALTHREQUEST']._serialized_end=533
+  _globals['_HEALTHRESPONSE']._serialized_start=535
+  _globals['_HEALTHRESPONSE']._serialized_end=585
+  _globals['_GETPOSITIONSREQUEST']._serialized_start=587
+  _globals['_GETPOSITIONSREQUEST']._serialized_end=624
+  _globals['_GETPOSITIONSRESPONSE']._serialized_start=626
+  _globals['_GETPOSITIONSRESPONSE']._serialized_end=689
+  _globals['_SIGNALSERVICE']._serialized_start=692
+  _globals['_SIGNALSERVICE']._serialized_end=903
 # @@protoc_insertion_point(module_scope)

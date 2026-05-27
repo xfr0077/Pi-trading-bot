@@ -2,7 +2,7 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
-from proto import signal_pb2 as signal__pb2
+import signal_pb2 as signal__pb2
 
 
 class SignalServiceStub(object):
@@ -24,6 +24,11 @@ class SignalServiceStub(object):
                 request_serializer=signal__pb2.HealthRequest.SerializeToString,
                 response_deserializer=signal__pb2.HealthResponse.FromString,
                 )
+        self.GetAllPositions = channel.unary_unary(
+                '/signal.SignalService/GetAllPositions',
+                request_serializer=signal__pb2.GetPositionsRequest.SerializeToString,
+                response_deserializer=signal__pb2.GetPositionsResponse.FromString,
+                )
 
 
 class SignalServiceServicer(object):
@@ -41,6 +46,12 @@ class SignalServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetAllPositions(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_SignalServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -53,6 +64,11 @@ def add_SignalServiceServicer_to_server(servicer, server):
                     servicer.HealthCheck,
                     request_deserializer=signal__pb2.HealthRequest.FromString,
                     response_serializer=signal__pb2.HealthResponse.SerializeToString,
+            ),
+            'GetAllPositions': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetAllPositions,
+                    request_deserializer=signal__pb2.GetPositionsRequest.FromString,
+                    response_serializer=signal__pb2.GetPositionsResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -95,5 +111,22 @@ class SignalService(object):
         return grpc.experimental.unary_unary(request, target, '/signal.SignalService/HealthCheck',
             signal__pb2.HealthRequest.SerializeToString,
             signal__pb2.HealthResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def GetAllPositions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/signal.SignalService/GetAllPositions',
+            signal__pb2.GetPositionsRequest.SerializeToString,
+            signal__pb2.GetPositionsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

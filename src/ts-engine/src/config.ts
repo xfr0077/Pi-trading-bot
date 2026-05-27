@@ -37,6 +37,26 @@ const ConfigSchema = z.object({
 }).refine(
   (data) => data.marginWarningThreshold < data.marginCriticalThreshold,
   { message: 'MARGIN_WARNING_THRESHOLD must be less than MARGIN_CRITICAL_THRESHOLD' },
+).refine(
+  (data) => {
+    if (data.paperTrading) return true;
+    if (data.dexProvider === 'hyperliquid') {
+      return !!data.hyperliquidPrivateKey || !!process.env.HYPERLIQUID_PRIVATE_KEY;
+    }
+    if (data.dexProvider === 'lighter') {
+      return !!data.lighterApiPrivateKey || !!process.env.LIGHTER_API_PRIVATE_KEY;
+    }
+    return true; // other providers skip key check
+  },
+  { message: 'API_PRIVATE_KEY_REQUIRED: Active DEX requires a private key in .env (HYPERLIQUID_PRIVATE_KEY or LIGHTER_API_PRIVATE_KEY)' },
+).refine(
+  (data) => {
+    if (data.paperTrading) return true;
+    // At minimum one DEX key must be present
+    return !!process.env.HYPERLIQUID_PRIVATE_KEY || !!data.hyperliquidPrivateKey
+      || !!process.env.LIGHTER_API_PRIVATE_KEY || !!data.lighterApiPrivateKey;
+  },
+  { message: 'NO_API_KEY: No DEX API key found. Set HYPERLIQUID_PRIVATE_KEY or LIGHTER_API_PRIVATE_KEY in .env' },
 );
 
 // ---- Derived type (replaces manual interface) ----

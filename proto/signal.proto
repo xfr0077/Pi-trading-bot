@@ -5,6 +5,7 @@ package signal;
 service SignalService {
   rpc SendSignal(TradingSignal) returns (SignalAck);
   rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  rpc GetAllPositions(GetPositionsRequest) returns (GetPositionsResponse);
 }
 
 message TradingSignal {
@@ -26,10 +27,10 @@ message TradingSignal {
 message PositionInfo {
   string symbol = 1;
   string side = 2;      // "long", "short", ""
-  double size = 3;
-  double entry_price = 4;
-  double unrealized_pnl = 5;
-  double realized_pnl = 6;
+  string size = 3;         // string 避免浮点精度损失
+  string entry_price = 4;  // string 避免浮点精度损失
+  string unrealized_pnl = 5;
+  string realized_pnl = 6;
 }
 
 message SignalAck {
@@ -43,4 +44,13 @@ message HealthRequest {}
 message HealthResponse {
   bool healthy = 1;
   string version = 2;
+}
+
+message GetPositionsRequest {
+  // optional symbol filter (empty = all symbols)
+  string symbol = 1;
+}
+
+message GetPositionsResponse {
+  repeated PositionInfo positions = 1;
 }
