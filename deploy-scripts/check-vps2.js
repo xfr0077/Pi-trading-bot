@@ -21,7 +21,7 @@ async function main() {
     const head = await exec(conn, 'grep -n "runtime_version" /opt/trading-system/python-ai/src/proto/signal_pb2.py');
     console.log('=== runtime_version in file ===');
     console.log(head || '(not found)');
-    const ver = await exec(conn, 'docker compose exec -T python-ai python3 -c "import google.protobuf; print(google.protobuf.__version__)"');
+    const ver = await exec(conn, 'docker compose exec -T obi-runner python3 -c "import google.protobuf; print(google.protobuf.__version__)"');
     console.log('=== Container protobuf version ===');
     console.log(ver);
   } finally { conn.end(); }

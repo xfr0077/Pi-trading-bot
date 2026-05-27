@@ -22,10 +22,10 @@ async function main() {
     conn.on('ready', resolve).on('error', reject).connect({ host, port: 22, username: 'root', password: '1TvHidSDi4eKJSoi' });
   });
   try {
-    console.log('[Deploy] Rebuilding python-ai...');
-    const build = await exec(conn, 'cd /opt/trading-system && docker compose build python-ai 2>&1');
+    console.log('[Deploy] Rebuilding obi-runner...');
+    const build = await exec(conn, 'cd /opt/trading-system && docker compose build obi-runner 2>&1');
     console.log('[Deploy] Build done');
-    const up = await exec(conn, 'cd /opt/trading-system && docker compose up -d python-ai 2>&1');
+    const up = await exec(conn, 'cd /opt/trading-system && docker compose up -d obi-runner 2>&1');
     console.log('[Deploy] Restarted:', up.slice(-200));
     const ps = await exec(conn, 'cd /opt/trading-system && docker compose ps');
     console.log(ps);

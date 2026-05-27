@@ -19,10 +19,10 @@ async function main() {
   });
   try {
     // Force rebuild without cache
-    console.log(await exec(conn, 'cd /opt/trading-system && docker compose build --no-cache python-ai 2>&1 | tail -5'));
-    console.log(await exec(conn, 'cd /opt/trading-system && docker compose up -d python-ai 2>&1'));
+    console.log(await exec(conn, 'cd /opt/trading-system && docker compose build --no-cache obi-runner 2>&1 | tail -5'));
+    console.log(await exec(conn, 'cd /opt/trading-system && docker compose up -d obi-runner 2>&1'));
     await new Promise(r => setTimeout(r, 3000));
-    console.log(await exec(conn, 'cd /opt/trading-system && docker compose logs python-ai --tail 10'));
+    console.log(await exec(conn, 'cd /opt/trading-system && docker compose logs obi-runner --tail 10'));
   } finally { conn.end(); }
 }
 main().catch(err => { console.error('FAILED:', err.message); process.exit(1); });

@@ -18,7 +18,7 @@ async function main() {
     conn.on('ready', resolve).on('error', reject).connect({ host: '43.247.132.103', port: 22, username: 'root', password: '1TvHidSDi4eKJSoi' });
   });
   try {
-    const logs = await exec(conn, 'cd /opt/trading-system && docker compose logs python-ai --tail 20');
+    const logs = await exec(conn, 'cd /opt/trading-system && docker compose logs obi-runner --tail 20');
     console.log('=== Python AI logs ===');
     console.log(logs.slice(0, 3000));
   } finally { conn.end(); }
