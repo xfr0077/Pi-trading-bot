@@ -862,9 +862,15 @@ export class SignalRouter {
 
     // 创建订单
     // close 信号使用实际持仓大小开平仓单，而非 dynamicSize
+    // flip 信号 (long↔short): 需平掉现有仓位 + 开新方向仓位
+    const isFlip = pos && pos.size > 0 &&
+      ((processedSignal.action === 'long' && pos.side === 'short') ||
+       (processedSignal.action === 'short' && pos.side === 'long'));
     const orderSize = processedSignal.action === 'close' && pos
       ? Math.abs(pos.size)
-      : dynamicSize;
+      : isFlip
+        ? Math.abs(pos.size) + dynamicSize  // 平旧仓 + 开新仓
+        : dynamicSize;
 
     const order = this.orderManager.createOrder({
       signalId: processedSignal.signalId,
@@ -933,8 +939,10 @@ export class SignalRouter {
 
     this.orderManager.updateStatus(order.clientOrderId, 'submitted', exchangeOrderId);
 
-    // C5: Update shadow position AFTER successful submission, using dynamicSize
-    this.riskEngine.updateShadowPosition(signal.symbol, dynamicSize);
+    // C5: Update shadow position AFTER successful submission
+    // For flips, the pending order will change total exposure by orderSize (close old + open new)
+    const shadowDelta = isFlip ? orderSize : dynamicSize;
+    this.riskEngine.updateShadowPosition(signal.symbol, shadowDelta);
 
     // 设置超时定时�?
     this.timeoutManager.schedule(order.clientOrderId, ttlMs, async () => {
@@ -1002,18 +1010,22 @@ export class SignalRouter {
       const realizedPnlStr = updatedPos ? String(updatedPos.realizedPnl.toFixed(2)) : '0';
       const existingPos = this.sqliteStore.getPosition(order.symbol);
       if (existingPos && parseFloat(existingPos.size) > 0 && existingPos.side !== newSide) {
-        // Opposite direction: reduce or close
+        // Opposite direction: reduce, close, or flip
         const existingSize = parseFloat(existingPos.size);
         const netSize = existingSize - newSize;
         if (netSize <= 0) {
           // Position fully closed
           this.sqliteStore.updatePosition(order.symbol, existingPos.side, '0', existingPos.entryPrice, realizedPnlStr);
+          // Flip: 如果 newSize > existingSize, 剩余部分开新方向仓位
+          if (newSize > existingSize) {
+            this.sqliteStore.updatePosition(order.symbol, newSide, String(newSize - existingSize), String(order.limitPrice), realizedPnlStr);
+          }
         } else {
           // Partially reduced
           this.sqliteStore.updatePosition(order.symbol, existingPos.side, String(netSize), existingPos.entryPrice, realizedPnlStr);
         }
       } else {
-        // Same direction or new position: add or create
+        // Same direction, new position, or flip remainder: add or create
         this.sqliteStore.updatePosition(order.symbol, newSide, String(newSize), String(order.limitPrice), realizedPnlStr);
       }
       this.timeoutManager.cancel(order.clientOrderId);

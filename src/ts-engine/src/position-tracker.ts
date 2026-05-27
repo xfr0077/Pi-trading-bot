@@ -68,7 +68,21 @@ export class PositionTracker {
         existing.realizedPnl += fillPnl;
 
         if (size >= existing.size) {
+          // Flip: 平掉旧仓后，剩余部分开新方向仓位
+          const remainder = size - existing.size;
           this.positions.delete(symbol);
+          if (remainder > 0) {
+            const newSide = side === 'buy' ? 'long' : 'short';
+            this.positions.set(symbol, {
+              symbol,
+              side: newSide,
+              size: remainder,
+              entryPrice: fillPrice,
+              unrealizedPnl: 0,
+              realizedPnl: existing.realizedPnl,
+              updatedAt: Date.now(),
+            });
+          }
         } else {
           existing.size -= size;
         }
