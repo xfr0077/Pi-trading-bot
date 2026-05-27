@@ -1,4 +1,3 @@
-import Redis from 'ioredis';
 import { IDexAdapter } from './dex';
 
 export interface MarketData {
@@ -15,7 +14,7 @@ export interface MarketDataConfig {
 }
 
 export class MarketDataStream {
-  private redis: Redis;
+  private redis: any;
   private config: MarketDataConfig;
   private latestPrices = new Map<string, MarketData>();
   private pollingInterval: NodeJS.Timeout | null = null;
@@ -24,7 +23,7 @@ export class MarketDataStream {
   private dexAdapter: IDexAdapter | null = null;
   private wsSubscribed = false;
 
-  constructor(config: MarketDataConfig, redis: Redis, dexAdapter?: IDexAdapter) {
+  constructor(config: MarketDataConfig, redis: any, dexAdapter?: IDexAdapter) {
     this.config = config;
     this.redis = redis;
     this.dexAdapter = dexAdapter || null;
@@ -118,6 +117,7 @@ export class MarketDataStream {
   }
 
   private async writeToRedis(data: MarketData): Promise<void> {
+    if (!this.redis) return;  // Redis 为可选, 没有时不写
     try {
       await this.redis.xadd(
         `market:${data.symbol}`,
@@ -161,6 +161,8 @@ export class MarketDataStream {
       }
     }
 
-    this.redis.disconnect();
+    if (this.redis) {
+      this.redis.disconnect();
+    }
   }
 }

@@ -1,5 +1,4 @@
 import dotenv from 'dotenv';
-import Redis from 'ioredis';
 import { SignalRouter } from './signal-router';
 import { loadConfig } from './config';
 
@@ -20,10 +19,16 @@ async function main() {
   const config = loadConfig();
   // 根据配置自动选择 DEX
   const router = new SignalRouter(config);
-  const redis = new Redis(config.redisUrl);
-  redis.on('error', (err) => {
-    console.error('[Redis] Connection error (non-fatal):', err.message);
-  });
+
+  // Redis 可选: 用于行情归档和历史回退, 没有也能正常运�?
+  let redis: any = null;
+  if (config.redisUrl) {
+    const Redis = require('ioredis');
+    redis = new Redis(config.redisUrl);
+    redis.on('error', (err: Error) => {
+      console.error('[Redis] Connection error (non-fatal):', err.message);
+    });
+  }
 
   try {
     await router.initializeMarketData(redis);
@@ -66,14 +71,14 @@ async function main() {
   process.on('SIGTERM', () => {
     console.log('SIGTERM received, shutting down...');
     router.stop();
-    redis.disconnect();
+    if (redis) redis.disconnect();
     server.forceShutdown();
   });
 
   process.on('SIGINT', () => {
     console.log('SIGINT received, shutting down...');
     router.stop();
-    redis.disconnect();
+    if (redis) redis.disconnect();
     server.forceShutdown();
   });
 }

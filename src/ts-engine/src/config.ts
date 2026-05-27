@@ -5,7 +5,7 @@ import { z } from 'zod';
 const ConfigSchema = z.object({
   env: z.string().default('testnet'),
   dexProvider: z.enum(['lighter', 'hyperliquid', 'paper-trading', 'ostium']).default('hyperliquid'),
-  redisUrl: z.string().default('redis://localhost:6379'),
+  redisUrl: z.string().default(''),
   sqlitePath: z.string().default('/data/trades.db'),
   grpcPort: z.number().int().min(1).max(65535).default(50051),
   grpcTlsEnabled: z.boolean().default(false),
