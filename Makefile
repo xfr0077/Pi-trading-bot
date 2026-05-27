@@ -19,6 +19,13 @@ param-scan:
 monte-carlo:
 	python tools/optimization/monte_carlo.py --trades $(TRADES) --simulations 10000 --plot --output reports/mc_report.json
 
+# OBI 策略分析
+obi-analyze:
+	bash tools/optimization/analyze_trades.sh
+
+obi-watch:
+	bash tools/optimization/analyze_trades.sh --watch
+
 help:
 	@echo "╔════════════════════════════════════════════════╗"
 	@echo "║  Trading Bot 自动化命令                       ║"
