@@ -26,6 +26,25 @@ obi-analyze:
 obi-watch:
 	bash tools/optimization/analyze_trades.sh --watch
 
+# ============================================================
+# Dashboard
+# ============================================================
+
+dashboard-start:
+	python tools/dash_server.py
+
+dashboard-start-daemon:
+	python tools/dash_server.py &
+
+dashboard-stop:
+	-pkill -f "dash_server.py" 2>/dev/null; echo "✅ Dashboard 已停止"
+
+dashboard-restart: dashboard-stop dashboard-start-daemon
+
+dashboard-open:
+	@echo "🌐 打开 http://localhost:8080"
+	@start http://localhost:8080 2>/dev/null || xdg-open http://localhost:8080 2>/dev/null || echo "请手动打开 http://localhost:8080"
+
 help:
 	@echo "╔════════════════════════════════════════════════╗"
 	@echo "║  Trading Bot 自动化命令                       ║"

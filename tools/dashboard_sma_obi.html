@@ -6,133 +6,565 @@
 <title>策略监控 · OBI</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#e0e0e0;font-size:13px;padding:20px}
-.header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-h1{color:#00d2ff;font-size:18px}
-.badge{padding:2px 10px;border-radius:10px;font-size:10px;font-weight:700}
-.badge-obi{background:rgba(255,167,38,.2);color:#ffa726;border:1px solid rgba(255,167,38,.4)}
-.badge-paper{background:rgba(255,167,38,.15);color:#ffa726;border:1px solid rgba(255,167,38,.3)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
-.card{background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:16px}
-.card .label{font-size:10px;color:#8892b0;text-transform:uppercase;margin-bottom:6px}
-.card .value{font-size:24px;font-weight:700;font-family:monospace}
-.card .sub{font-size:11px;color:#8892b0;margin-top:4px}
-.green{color:#00e676}.red{color:#ff6b6b}.cyan{color:#00d2ff}.yellow{color:#ffa726}
-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
-th{padding:6px 8px;text-align:left;color:#8892b0;border-bottom:1px solid #0f3460;font-size:10px}
-td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.04);font-family:monospace}
-.section{font-size:14px;font-weight:700;margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid #0f3460}
-.empty{text-align:center;padding:30px;color:#8892b0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#f5f6fa;color:#2c3e50;font-size:13px;padding:24px}
+
+/* Header */
+.header{display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap}
+h1{color:#1a1a2e;font-size:20px;font-weight:700}
+h1 span{background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:600;letter-spacing:.3px}
+.badge-sma{background:#e8f4f8;color:#2c7be5;border:1px solid #b8d4f0}
+.badge-obi{background:#fff4e6;color:#e67e22;border:1px solid #f5d6a8}
+.badge-paper{background:#f0f0f5;color:#7f8c8d;border:1px solid #d5d5dc}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+#updateTime{font-size:11px;color:#95a5a6}
+.auto-refresh{display:flex;align-items:center;gap:4px;font-size:11px;color:#7f8c8d}
+.auto-refresh input{accent-color:#667eea}
+
+/* Summary Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#fff;border:1px solid #e8ecf1;border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:box-shadow .2s}
+.card:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.card .label{font-size:10px;color:#95a5a6;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:4px}
+.card .value{font-size:26px;font-weight:700;font-family:'SF Mono',Consolas,monospace;line-height:1.2}
+.card .sub{font-size:11px;color:#7f8c8d;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.card .sub span{white-space:nowrap}
+.green{color:#27ae60}.red{color:#e74c3c}.blue{color:#2c7be5}.orange{color:#e67e22}.purple{color:#8e44ad}
+
+/* Section Headers */
+.section{font-size:14px;font-weight:700;margin:20px 0 10px;padding-bottom:6px;border-bottom:2px solid #eef1f5;display:flex;align-items:center;gap:8px}
+.section .count{font-size:11px;font-weight:400;color:#95a5a6;background:#f0f2f5;padding:0 8px;border-radius:8px}
+
+/* Filters */
+.filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.filters select,.filters input{font-size:12px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#2c3e50;outline:none}
+.filters select:focus,.filters input:focus{border-color:#667eea}
+.filters .search-box{position:relative}
+.filters .search-box input{padding-left:22px;width:140px}
+.filters .search-box::before{content:'🔍';position:absolute;left:6px;top:4px;font-size:10px}
+.filters .btn{font-size:11px;padding:4px 12px;border:none;border-radius:6px;cursor:pointer;background:#ecf0f1;color:#2c3e50;font-weight:500}
+.filters .btn:hover{background:#dfe6e9}
+.filters .btn.active{background:#667eea;color:#fff}
+
+/* Tables */
+.table-wrap{background:#fff;border:1px solid #e8ecf1;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:#f8f9fb}
+th{padding:10px 12px;text-align:left;color:#7f8c8d;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #e8ecf1;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f0f2f5;font-family:'SF Mono',Consolas,monospace;font-size:12px}
+tr:last-child td{border-bottom:none}
+tr:hover{background:#f8f9fb}
+tr.executed{background:#f0fff4}
+tr.failed{background:#fff5f5}
+tr.open{background:#fffef5}
+.empty{text-align:center;padding:24px;color:#bdc3c7;font-size:13px;font-family:inherit}
+
+/* Tooltip */
+.tip{position:relative;cursor:help;border-bottom:1px dashed #ddd}
+.tip:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#2c3e50;color:#fff;font-size:10px;padding:3px 8px;border-radius:4px;white-space:nowrap;z-index:10}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-top:1px solid #f0f2f5}
+.pagination button{font-size:11px;padding:4px 12px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;color:#2c3e50}
+.pagination button:hover:not(:disabled){background:#f0f2f5;border-color:#bbb}
+.pagination button:disabled{opacity:.4;cursor:default}
+.pagination .page-info{font-size:11px;color:#7f8c8d}
+
+/* Side-by-side layout */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+/* Collapsible signals */
+.table-scroll{max-height:420px;overflow-y:auto}
+.table-scroll::-webkit-scrollbar{width:5px}
+.table-scroll::-webkit-scrollbar-track{background:#f0f2f5}
+.table-scroll::-webkit-scrollbar-thumb{background:#ccc;border-radius:4px}
+.table-scroll::-webkit-scrollbar-thumb:hover{background:#aaa}
+.table-scroll.collapsed{max-height:0!important;overflow:hidden;padding:0;border-bottom:0}
+.section .toggle-btn{font-size:10px;padding:2px 8px;border:1px solid #d5d5dc;border-radius:4px;background:#fff;color:#7f8c8d;cursor:pointer;margin-left:auto;font-weight:400}
+.section .toggle-btn:hover{background:#f0f2f5;border-color:#bbb}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+
 <div class="header">
-<h1>策略监控</h1>
-<span class="badge badge-sma">SMA(30,50)</span>
+<h1><span>📊</span> 策略监控</h1>
+<span class="badge badge-sma">SMA</span>
 <span class="badge badge-obi">OBI</span>
 <span class="badge badge-paper">PAPER</span>
-<span style="font-size:11px;color:#8892b0;margin-left:auto" id="updateTime"></span>
+<div class="header-right">
+  <div class="auto-refresh">
+    <input type="checkbox" id="autoRefresh" checked>
+    <label for="autoRefresh">自动刷新</label>
+  </div>
+  <span id="updateTime"></span>
+</div>
 </div>
 
+<!-- Summary Cards -->
 <div class="grid" id="summaryCards">
-<div class="card"><div class="label">总盈亏</div><div class="value" id="totalPnl">--</div><div class="sub">已实现 <span id="realizedPnl">--</span> / 未实现 <span id="unrealizedPnl">--</span></div></div>
-<div class="card"><div class="label">今日盈亏</div><div class="value" id="todayPnl">--</div><div class="sub">交易 <span id="todayTrades">0</span> 笔</div></div>
-<div class="card"><div class="label">持仓</div><div class="value cyan" id="openPositions">0</div><div class="sub">余额 <span id="balance">--</span></div></div>
-<div class="card"><div class="label">胜率</div><div class="value" id="winRate">--</div><div class="sub">总交易 <span id="totalTrades">0</span> 笔</div></div>
+<div class="card"><div class="label">💰 总盈亏</div><div class="value" id="totalPnl">--</div><div class="sub"><span>已实现 <span id="realizedPnl">--</span></span><span>未实现 <span id="unrealizedPnl">--</span></span></div></div>
+<div class="card"><div class="label">📅 今日盈亏</div><div class="value" id="todayPnl">--</div><div class="sub">交易 <span id="todayTrades">0</span> 笔</div></div>
+<div class="card"><div class="label">📦 持仓</div><div class="value blue" id="openPositions">0</div><div class="sub">账户余额 <span id="balance">--</span></div></div>
+<div class="card"><div class="label">🎯 胜率</div><div class="value" id="winRate">--</div><div class="sub">总交易 <span id="totalTrades">0</span> 笔 · 盈亏比 <span id="profitRatio">--</span></div></div>
 </div>
 
-<div class="section">信号统计</div>
-<div class="grid" style="grid-template-columns:1fr 1fr">
-<div class="card"><div class="label cyan">SMA Crossover</div><div class="value cyan" id="smaCount">0</div><div class="sub">信号总数</div></div>
-<div class="card"><div class="label yellow">OBI</div><div class="value yellow" id="obiCount">0</div><div class="sub">信号总数</div></div>
+<!-- Layout Row 1: Signal Stats + Positions side by side -->
+<div class="two-col">
+  <div>
+    <div class="section">信号统计 <span class="count" id="signalStatsDetail">--</span></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+      <div class="card" style="padding:12px 14px"><div class="label green">🟢 做多</div><div class="value green" id="smaCount" style="font-size:20px">0</div><div class="sub">接受率 <span id="smaAcceptRate">--</span></div></div>
+      <div class="card" style="padding:12px 14px"><div class="label red">🔴 做空</div><div class="value red" id="obiCount" style="font-size:20px">0</div><div class="sub">接受率 <span id="obiAcceptRate">--</span></div></div>
+    </div>
+  </div>
+  <div>
+    <div class="section">💼 当前持仓</div>
+    <div class="table-wrap">
+    <table><thead><tr><th>币种</th><th>方向</th><th>数量</th><th>开仓价</th><th>标记价</th><th>浮盈</th><th>浮盈%</th></tr></thead>
+    <tbody id="positionsBody"><tr><td colspan="7" class="empty">无持仓</td></tr></tbody></table>
+    </div>
+  </div>
 </div>
 
-<div class="section">最近信号</div>
-<table><thead><tr><th>时间</th><th>策略</th><th>币种</th><th>动作</th><th>置信度</th><th>价格</th><th>状态</th></tr></thead>
-<tbody id="signalsBody"><tr><td colspan="7" class="empty">等待数据...</td></tr></tbody></table>
-
-<div class="section">持仓</div>
-<table><thead><tr><th>币种</th><th>方向</th><th>数量</th><th>开仓价</th><th>未实现盈亏</th></tr></thead>
-<tbody id="positionsBody"><tr><td colspan="5" class="empty">无持仓</td></tr></tbody></table>
-
-<div class="section">交易记录</div>
-<table><thead><tr><th>时间</th><th>币种</th><th>方向</th><th>数量</th><th>价格</th><th>盈亏</th></tr></thead>
-<tbody id="tradesBody"><tr><td colspan="6" class="empty">无交易</td></tr></tbody></table>
+<!-- Layout Row 2: Signals + Trades side by side -->
+<div class="two-col">
+  <div>
+    <div class="section">📡 最近信号 <span class="count">上限30条</span><button class="toggle-btn" id="toggleSignals">折叠</button></div>
+    <div class="table-wrap">
+    <div class="table-scroll" id="signalsScroll">
+    <table><thead><tr><th>时间</th><th>来源</th><th>币种</th><th>动作</th><th>置信度</th><th>价格</th><th>状态</th><th>原因</th></tr></thead>
+    <tbody id="signalsBody"><tr><td colspan="8" class="empty">等待数据...</td></tr></tbody></table>
+    </div>
+    </div>
+  </div>
+  <div>
+    <!-- Trades with Filters -->
+<div class="section">📋 交易记录 <span class="count" id="tradesTotal">--</span></div>
+<div class="filters">
+  <select id="filterSide">
+    <option value="">全部方向</option>
+    <option value="long">做多</option>
+    <option value="short">做空</option>
+  </select>
+  <select id="filterSymbol">
+    <option value="">全部币种</option>
+  </select>
+  <select id="filterResult">
+    <option value="">全部结果</option>
+    <option value="win">盈利</option>
+    <option value="loss">亏损</option>
+  </select>
+  <span class="search-box"><input id="searchTrade" placeholder="搜索交易..." type="text"></span>
+  <button class="btn" id="resetFilters">重置</button>
+</div>
+<div class="table-wrap">
+<table><thead><tr>
+  <th>时间</th><th>币种</th><th>方向</th><th>数量</th>
+  <th>开仓价</th><th>平仓价</th><th>盈亏</th><th>盈亏%</th>
+  <th>历时</th><th>订单</th><th>类型</th>
+</tr></thead>
+<tbody id="tradesBody"><tr><td colspan="11" class="empty">无交易</td></tr></tbody></table>
+<div class="pagination" id="tradePagination">
+  <button id="prevPage" disabled>← 上一页</button>
+  <span class="page-info" id="pageInfo">第 1/1 页</span>
+  <button id="nextPage" disabled>下一页 →</button>
+</div>
+</div>
+</div>
 
 <script>
-const API = '';  // 相对路径
+// ====== STATE ======
+const API = '';
+const PAGE_SIZE = 15;
+let allTrades = [];       // 原始 API 返回的单条订单
+let pairedTrades = [];    // 配对后的一笔笔完整交易
+let filteredTrades = [];
+let currentPage = 1;
+let autoRefreshEnabled = true;
+let refreshInterval = null;
 
-function fmt(n,d){return(parseFloat(n)||0).toFixed(d||2)}
-function ta(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<5)return'刚刚';if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';return Math.floor(s/3600)+'h'}
+// ====== HELPERS ======
+function fmt(n,d){return (parseFloat(n)||0).toFixed(d||2)}
+function fmtPct(n){const v=parseFloat(n||0);return (v>=0?'+':'')+v.toFixed(2)+'%'}
+function clsByVal(v,posCls='green',negCls='red'){return (parseFloat(v)||0)>=0?posCls:negCls}
+function tsFull(ts){const d=new Date(ts);return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function tsAgo(ts){
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<5)return '刚刚';
+  if(s<60)return s+'秒前';
+  if(s<3600)return Math.floor(s/60)+'分钟前';
+  if(s<86400)return Math.floor(s/3600)+'小时前';
+  return Math.floor(s/86400)+'天前';
+}
+function durStr(entry,exit){
+  const ms=Math.abs(exit-entry);
+  const s=Math.floor(ms/1000);
+  if(s<60)return s+'秒';
+  if(s<3600)return Math.floor(s/60)+'分'+Math.floor(s%60)+'秒';
+  const h=Math.floor(s/3600);
+  return h+'时'+Math.floor((s%3600)/60)+'分';
+}
 
-setInterval(()=>{
-  const n=new Date();
-  document.getElementById('updateTime').textContent='更新: '+n.toLocaleTimeString();
-},1000);
+/**
+ * 将 API 返回的单条订单按时间线模拟配对成完整交易。
+ * 
+ * 核心逻辑：按时间顺序遍历所有订单，模拟 PaperTradingAdapter 的持仓状态：
+ *   - 已有 long 仓位时遇到 sell → 平多（生成一笔 completed trade）
+ *   - 已有 short 仓位时遇到 buy → 平空（生成一笔 completed trade）
+ *   - 无仓位时遇到 buy → 开多（记录 open）
+ *   - 无仓位时遇到 sell → 开空（记录 open）
+ *   - 同方向的多个订单合并为同一笔 open（加仓）
+ * 
+ * 不对 orderId 做配对，因为 paper trading 每笔订单都生成新 orderId。
+ */
+function pairTrades(orders){
+  // 按时间升序排列
+  const sorted=[...orders].sort((a,b)=>a.timestamp-b.timestamp);
+  
+  // 当前持仓状态：'long' | 'short' | null
+  let currentSide=null;
+  // 当前未平仓的 open 记录
+  let currentOpen=null;
+  
+  const completed=[];  // 已平仓交易
+  const openTrades=[];  // 未平仓交易
+  
+  sorted.forEach(o=>{
+    const side=o.side==='buy'?'long':'short';
+    const price=parseFloat(o.price||0);
+    const size=parseFloat(o.size||0);
+    const ts=o.timestamp;
+    const pnl=parseFloat(o.pnl||0);
+    const fee=parseFloat(o.fee||0);
+    
+    if(currentSide===null){
+      // 无持仓 → 开仓
+      currentSide=side;
+      currentOpen={
+        orders:[o],
+        symbol:o.symbol,
+        side:side,
+        totalSize:size,
+        entryPrice:price,
+        entryTime:ts,
+        totalFee:fee,
+      };
+    } else if(currentSide===side){
+      // 同方向 → 加仓（合并加权平均）
+      if(currentOpen){
+        const oldSize=currentOpen.totalSize;
+        currentOpen.totalSize=oldSize+size;
+        currentOpen.entryPrice=(currentOpen.entryPrice*oldSize + price*size)/currentOpen.totalSize;
+        currentOpen.orders.push(o);
+        currentOpen.totalFee+=fee;
+      }
+    } else {
+      // 反方向 → 平仓
+      if(!currentOpen){
+        // 异常情况：有平仓但无开仓记录（通常不会发生）
+        return;
+      }
+      
+      // 计算实际平仓量
+      const closeSize=Math.min(currentOpen.totalSize, size);
+      
+      // 计算盈亏
+      const closePnl=currentSide==='long'
+        ? (price-currentOpen.entryPrice)*closeSize
+        : (currentOpen.entryPrice-price)*closeSize;
+      
+      const pnlPct=currentOpen.entryPrice>0?(currentSide==='long'
+        ?(price-currentOpen.entryPrice)/currentOpen.entryPrice*100
+        :(currentOpen.entryPrice-price)/currentOpen.entryPrice*100
+      ):0;
+      
+      completed.push({
+        symbol:o.symbol,
+        side:currentSide,
+        size:closeSize,
+        entryPrice:currentOpen.entryPrice,
+        exitPrice:price,
+        entryTime:currentOpen.entryTime,
+        exitTime:ts,
+        pnl:closePnl,
+        pnlPct:pnlPct,
+        fee:currentOpen.totalFee+fee,
+        completed:true,
+        status:'closed',
+        orderCount:currentOpen.orders.length,
+      });
+      
+      // 检查是否完全平仓还是有剩余
+      const remaining=size-closeSize;
+      if(remaining>0.0001){
+        // 平仓量大于原仓位 → flip 到反方向
+        currentSide=side;
+        currentOpen={
+          orders:[o],
+          symbol:o.symbol,
+          side:side,
+          totalSize:remaining,
+          entryPrice:price,
+          entryTime:ts,
+          totalFee:fee,
+        };
+      } else {
+        // 完全平仓
+        // 如果原仓位正好被清空（closeSize == currentOpen.totalSize），
+        // 把 currentOpen 记录到 openTrades 中已平仓的辅助标记？不，completed 就够了
+        currentSide=null;
+        currentOpen=null;
+      }
+    }
+  });
+  
+  // 遍历结束后，把仍持有的仓位加入 openTrades
+  if(currentOpen && currentOpen.totalSize>0.0001){
+    openTrades.push({
+      symbol:currentOpen.symbol,
+      side:currentSide,
+      size:currentOpen.totalSize,
+      entryPrice:currentOpen.entryPrice,
+      entryTime:currentOpen.entryTime,
+      pnl:0,
+      pnlPct:0,
+      fee:currentOpen.totalFee,
+      completed:false,
+      status:'open',
+      orderCount:currentOpen.orders.length,
+    });
+  }
+  
+  // 已平仓按平仓时间降序，未平仓也按时间降序
+  completed.sort((a,b)=>b.exitTime-a.exitTime);
+  openTrades.sort((a,b)=>b.entryTime-a.entryTime);
+  
+  // 先展示未平仓（带 ⏳ 标记），再展示已平仓
+  return [...openTrades, ...completed];
+}
 
+// ====== FILTERS ======
+function applyFilters(){
+  const side=document.getElementById('filterSide').value;
+  const symbol=document.getElementById('filterSymbol').value;
+  const result=document.getElementById('filterResult').value;
+  const query=document.getElementById('searchTrade').value.toLowerCase();
+
+  filteredTrades=pairedTrades.filter(t=>{
+    if(side && t.side!==side)return false;
+    if(symbol && t.symbol!==symbol)return false;
+    if(result==='win' && t.pnl<=0)return false;
+    if(result==='loss' && t.pnl>=0)return false;
+    if(query && !t.symbol.toLowerCase().includes(query))return false;
+    return true;
+  });
+  currentPage=1;
+  renderTrades();
+}
+
+function updateSymbolFilter(){
+  const sel=document.getElementById('filterSymbol');
+  const syms=[...new Set(pairedTrades.map(t=>t.symbol))];
+  sel.innerHTML='<option value="">全部币种</option>'+syms.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+// ====== RENDER ======
+function renderTrades(){
+  const start=(currentPage-1)*PAGE_SIZE;
+  const end=start+PAGE_SIZE;
+  const page=filteredTrades.slice(start,end);
+  const totalPages=Math.ceil(filteredTrades.length/PAGE_SIZE)||1;
+
+  const tb=document.getElementById('tradesBody');
+  if(!page.length){
+    tb.innerHTML='<tr><td colspan="11" class="empty">无匹配交易</td></tr>';
+  } else {
+    tb.innerHTML='';
+    page.forEach(t=>{
+      const rowCls=t.completed?(t.pnl>0?'executed':t.pnl<0?'failed':''):'open';
+      const sideText=t.side==='long'?'🟢 做多':'🔴 做空';
+      const sideColor=t.side==='long'?'#27ae60':'#e74c3c';
+      
+      // 时间：已平仓显示平仓时间，未平仓显示开仓时间
+      const displayTs=t.completed?t.exitTime:t.entryTime;
+      const timeStr=tsFull(displayTs);
+      const timeAgo=tsAgo(displayTs);
+      
+      const duration=t.completed?durStr(t.entryTime,t.exitTime):'⏳ 持仓中';
+      const typeLabel=t.completed?'✅ 已平仓':'⏳ 未平仓';
+      const orderCount=t.orderCount||1;
+      const pnlCls=clsByVal(t.pnl);
+
+      tb.innerHTML+=`<tr class="${rowCls}">
+        <td title="${timeStr}">${timeAgo}</td>
+        <td><strong>${t.symbol}</strong></td>
+        <td style="color:${sideColor};font-weight:600">${sideText}</td>
+        <td>${fmt(t.size,3)}</td>
+        <td>${t.entryPrice?fmt(t.entryPrice):'-'}</td>
+        <td>${t.exitPrice?fmt(t.exitPrice):'-'}</td>
+        <td style="color:${pnlCls};font-weight:600">${t.pnl>=0?'+':''}${fmt(t.pnl,4)}</td>
+        <td style="color:${clsByVal(t.pnlPct)}">${fmtPct(t.pnlPct)}</td>
+        <td style="font-size:11px;color:#7f8c8d">${duration}</td>
+        <td style="font-size:11px">${orderCount}</td>
+        <td style="font-size:11px;color:${t.completed?'#27ae60':'#e67e22'}">${typeLabel}</td>
+      </tr>`;
+    });
+  }
+
+  const totalPairs=pairedTrades.length;
+  const closedPairs=pairedTrades.filter(t=>t.completed).length;
+  const openPairs=pairedTrades.filter(t=>!t.completed).length;
+  document.getElementById('pageInfo').textContent=`第 ${currentPage}/${totalPages} 页 (共 ${filteredTrades.length} 笔)`;
+  document.getElementById('prevPage').disabled=currentPage<=1;
+  document.getElementById('nextPage').disabled=currentPage>=totalPages;
+  document.getElementById('tradesTotal').textContent=`${totalPairs}笔 (${closedPairs}笔已平仓, ${openPairs}笔未平仓)`;
+}
+
+// ====== LOAD DATA ======
 async function load(){
   try{
-    const[sum,sigs,pos,trades]=await Promise.all([
+    const [sum,sigs,pos,trades]=await Promise.all([
       fetch(API+'/api/summary').then(r=>r.json()),
       fetch(API+'/api/signals?limit=50').then(r=>r.json()),
       fetch(API+'/api/positions').then(r=>r.json()),
-      fetch(API+'/api/trades?limit=10').then(r=>r.json()),
+      fetch(API+'/api/trades?limit=200').then(r=>r.json()),
     ]);
-    
+
+    // Summary
     const tp=sum.totalPnlInclUnrealized||0;
     document.getElementById('totalPnl').textContent=(tp>=0?'+':'')+fmt(tp);
-    document.getElementById('totalPnl').className='value'+(tp>=0?' green':' red');
+    document.getElementById('totalPnl').className='value '+clsByVal(tp);
     document.getElementById('realizedPnl').textContent=(sum.totalPnl>=0?'+':'')+fmt(sum.totalPnl);
     document.getElementById('unrealizedPnl').textContent=(sum.unrealizedPnl>=0?'+':'')+fmt(sum.unrealizedPnl);
-    
+
     const td=sum.todayPnl||0;
     document.getElementById('todayPnl').textContent=(td>=0?'+':'')+fmt(td);
-    document.getElementById('todayPnl').className='value'+(td>=0?' green':' red');
+    document.getElementById('todayPnl').className='value '+clsByVal(td);
     document.getElementById('todayTrades').textContent=sum.todayTrades||0;
     document.getElementById('openPositions').textContent=sum.openPositions||0;
     document.getElementById('balance').textContent=sum.balance?fmt(sum.balance):'-';
-    
-    const wr=sum.winRate||0;
-    document.getElementById('winRate').textContent=wr+'%';
-    document.getElementById('winRate').className='value'+(wr>=50?' green':' red');
+
+    const wr=parseFloat(sum.winRate||0);
+    document.getElementById('winRate').textContent=wr.toFixed(1)+'%';
+    document.getElementById('winRate').className='value '+clsByVal(wr-50,'green','red');
     document.getElementById('totalTrades').textContent=sum.totalTrades||0;
-    
-    let sma=0,obi=0;
-    sigs.forEach(s=>{if(s.signalId&&s.signalId.startsWith('sma'))sma++;else if(s.signalId&&s.signalId.startsWith('orderbook'))obi++});
-    document.getElementById('smaCount').textContent=sma;
-    document.getElementById('obiCount').textContent=obi;
-    
+    document.getElementById('profitRatio').textContent=sum.profitRatio?fmt(sum.profitRatio,2):'--';
+
+    // Signal counts — AI 的 signalId 是 UUID，不分 SMA/OBI，统一统计
+    const allCount=sigs.length;
+    const acceptedCount=sigs.filter(s=>s.accepted).length;
+    const acceptRate=allCount>0?(acceptedCount/allCount*100).toFixed(0):'--';
+    // 按 action 统计
+    const longSignals=sigs.filter(s=>s.action==='long');
+    const shortSignals=sigs.filter(s=>s.action==='short');
+    const longAccepted=longSignals.filter(s=>s.accepted).length;
+    const shortAccepted=shortSignals.filter(s=>s.accepted).length;
+    document.getElementById('smaCount').textContent=longSignals.length;
+    document.getElementById('obiCount').textContent=shortSignals.length;
+    document.getElementById('smaAcceptRate').textContent=longSignals.length>0?(longAccepted/longSignals.length*100).toFixed(0)+'%':'--';
+    document.getElementById('obiAcceptRate').textContent=shortSignals.length>0?(shortAccepted/shortSignals.length*100).toFixed(0)+'%':'--';
+    document.getElementById('signalStatsDetail').textContent=`共 ${allCount} 个 · ${acceptRate}% 接受率`;
+
+    // Signals table
     const sb=document.getElementById('signalsBody');
-    if(!sigs.length){sb.innerHTML='<tr><td colspan="7" class="empty">无信号</td></tr>'}
-    else{
+    if(!sigs.length){
+      sb.innerHTML='<tr><td colspan="8" class="empty">无信号</td></tr>';
+    } else {
       sb.innerHTML='';
       sigs.slice(0,30).forEach(s=>{
-        const isSma=s.signalId&&s.signalId.startsWith('sma');
-        const sn=isSma?'SMA':'OBI';
-        sb.innerHTML+='<tr><td>'+ta(s.timestamp)+'</td><td style="color:'+(isSma?'#00d2ff':'#ffa726')+'">'+sn+'</td><td>'+s.symbol+'</td><td style="color:'+(s.action==='long'?'#00e676':s.action==='short'?'#ff6b6b':'#8892b0')+'">'+s.action+'</td><td>'+Math.round(s.confidence)+'%</td><td>'+(s.signalPrice?fmt(s.signalPrice):'-')+'</td><td>'+(s.accepted?'YES':'NO')+'</td></tr>';
+        // 所有信号都标为 AI (ML 模型推理)
+        const sn='AI';
+        const reason=s.reason||'';
+        sb.innerHTML+=`<tr>
+          <td title="${tsFull(s.timestamp)}">${tsAgo(s.timestamp)}</td>
+          <td style="color:#8e44ad;font-weight:600">${sn}</td>
+          <td><strong>${s.symbol}</strong></td>
+          <td style="color:${s.action==='long'?'#27ae60':s.action==='short'?'#e74c3c':'#95a5a6'};font-weight:600">${s.action==='long'?'🟢 多头':s.action==='short'?'🔴 空头':s.action}</td>
+          <td>${Math.round(s.confidence)}%</td>
+          <td>${s.signalPrice?fmt(s.signalPrice):'-'}</td>
+          <td style="color:${s.accepted?'#27ae60':'#e74c3c'}">${s.accepted?'✅ 已执行':'❌ 已拒绝'}</td>
+          <td style="color:#95a5a6;font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${reason}">${reason||'-'}</td>
+        </tr>`;
       });
     }
-    
+
+    // Positions
     const pb=document.getElementById('positionsBody');
     const ps=pos.positions||[];
-    if(!ps.length){pb.innerHTML='<tr><td colspan="5" class="empty">无持仓</td></tr>'}
-    else{
+    if(!ps.length){
+      pb.innerHTML='<tr><td colspan="7" class="empty">无持仓 — 等待信号...</td></tr>';
+    } else {
       pb.innerHTML='';
-      ps.forEach(p=>{pb.innerHTML+='<tr><td>'+p.symbol+'</td><td style="color:'+(p.side==='long'?'#00e676':'#ff6b6b')+'">'+p.side+'</td><td>'+p.size+'</td><td>'+fmt(p.entryPrice)+'</td><td style="color:'+(p.unrealizedPnl>=0?'#00e676':'#ff6b6b')+'">'+fmt(p.unrealizedPnl,4)+'</td></tr>'});
+      ps.forEach(p=>{
+        const upnl=parseFloat(p.unrealizedPnl||0);
+        const entryP=parseFloat(p.entryPrice||0);
+        const markP=parseFloat(p.markPrice||p.currentPrice||entryP);
+        const upnlPct=entryP>0?(p.side==='long'
+          ?(markP-entryP)/entryP*100
+          :(entryP-markP)/entryP*100
+        ):0;
+        pb.innerHTML+=`<tr>
+          <td><strong>${p.symbol}</strong></td>
+          <td style="color:${p.side==='long'?'#27ae60':'#e74c3c'};font-weight:600">${p.side==='long'?'🟢 多头':'🔴 空头'}</td>
+          <td>${p.size}</td>
+          <td>${fmt(entryP)}</td>
+          <td>${fmt(markP)}</td>
+          <td style="color:${clsByVal(upnl)};font-weight:600">${upnl>=0?'+':''}${fmt(upnl,4)}</td>
+          <td style="color:${clsByVal(upnlPct)}">${fmtPct(upnlPct)}</td>
+        </tr>`;
+      });
     }
-    
-    const tb=document.getElementById('tradesBody');
-    if(!trades.length){tb.innerHTML='<tr><td colspan="6" class="empty">无交易</td></tr>'}
-    else{
-      tb.innerHTML='';
-      trades.forEach(t=>{const p=parseFloat(t.pnl||0);tb.innerHTML+='<tr><td>'+ta(t.timestamp)+'</td><td>'+t.symbol+'</td><td>'+t.side+'</td><td>'+t.size+'</td><td>'+fmt(parseFloat(t.price))+'</td><td style="color:'+(p>=0?'#00e676':'#ff6b6b')+'">'+fmt(p,4)+'</td></tr>'});
-    }
-    
-  }catch(e){
-    document.getElementById('signalsBody').innerHTML='<tr><td colspan="7" class="empty">连接失败</td></tr>';
+
+    // Trades — 配对成完整交易
+    allTrades=trades||[];
+    pairedTrades=pairTrades(allTrades);
+    updateSymbolFilter();
+    applyFilters();
+
+    // Update time
+    document.getElementById('updateTime').textContent='🕐 '+new Date().toLocaleTimeString();
+
+  } catch(e){
+    document.getElementById('signalsBody').innerHTML='<tr><td colspan="7" class="empty">⚠️ 连接失败 — 请检查服务器 ('+e.message+')</td></tr>';
   }
 }
+
+// ====== AUTO REFRESH ======
+function startAutoRefresh(){refreshInterval=setInterval(load,5000)}
+function stopAutoRefresh(){if(refreshInterval){clearInterval(refreshInterval);refreshInterval=null}}
+document.getElementById('autoRefresh').addEventListener('change',function(){
+  autoRefreshEnabled=this.checked;
+  if(autoRefreshEnabled)startAutoRefresh();else stopAutoRefresh();
+});
+
+// ====== PAGINATION ======
+document.getElementById('prevPage').addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTrades()}});
+document.getElementById('nextPage').addEventListener('click',()=>{const max=Math.ceil(filteredTrades.length/PAGE_SIZE);if(currentPage<max){currentPage++;renderTrades()}});
+
+// ====== FILTER EVENTS ======
+['filterSide','filterSymbol','filterResult'].forEach(id=>document.getElementById(id).addEventListener('change',applyFilters));
+document.getElementById('searchTrade').addEventListener('input',applyFilters);
+document.getElementById('resetFilters').addEventListener('click',()=>{
+  document.getElementById('filterSide').value='';
+  document.getElementById('filterSymbol').value='';
+  document.getElementById('filterResult').value='';
+  document.getElementById('searchTrade').value='';
+  applyFilters();
+});
+
+// ====== SIGNALS COLLAPSE ======
+let signalsCollapsed=false;
+document.getElementById('toggleSignals').addEventListener('click',function(){
+  const scroll=document.getElementById('signalsScroll');
+  signalsCollapsed=!signalsCollapsed;
+  scroll.classList.toggle('collapsed',signalsCollapsed);
+  this.textContent=signalsCollapsed?'展开':'折叠';
+});
+
+// ====== INIT ======
 load();
-setInterval(load,5000);
+startAutoRefresh();
+
 </script>
-</body></html>
+</body>
+</html>
