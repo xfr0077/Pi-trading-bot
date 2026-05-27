@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>策略监控 · SMA + OBI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#e0e0e0;font-size:13px;padding:20px}
+.header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+h1{color:#00d2ff;font-size:18px}
+.badge{padding:2px 10px;border-radius:10px;font-size:10px;font-weight:700}
+.badge-sma{background:rgba(0,210,255,.2);color:#00d2ff;border:1px solid rgba(0,210,255,.4)}
+.badge-obi{background:rgba(255,167,38,.2);color:#ffa726;border:1px solid rgba(255,167,38,.4)}
+.badge-paper{background:rgba(255,167,38,.15);color:#ffa726;border:1px solid rgba(255,167,38,.3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.card{background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:16px}
+.card .label{font-size:10px;color:#8892b0;text-transform:uppercase;margin-bottom:6px}
+.card .value{font-size:24px;font-weight:700;font-family:monospace}
+.card .sub{font-size:11px;color:#8892b0;margin-top:4px}
+.green{color:#00e676}.red{color:#ff6b6b}.cyan{color:#00d2ff}.yellow{color:#ffa726}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th{padding:6px 8px;text-align:left;color:#8892b0;border-bottom:1px solid #0f3460;font-size:10px}
+td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.04);font-family:monospace}
+.section{font-size:14px;font-weight:700;margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid #0f3460}
+.empty{text-align:center;padding:30px;color:#8892b0}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>策略监控</h1>
+<span class="badge badge-sma">SMA(30,50)</span>
+<span class="badge badge-obi">OBI</span>
+<span class="badge badge-paper">PAPER</span>
+<span style="font-size:11px;color:#8892b0;margin-left:auto" id="updateTime"></span>
+</div>
+
+<div class="grid" id="summaryCards">
+<div class="card"><div class="label">总盈亏</div><div class="value" id="totalPnl">--</div><div class="sub">已实现 <span id="realizedPnl">--</span> / 未实现 <span id="unrealizedPnl">--</span></div></div>
+<div class="card"><div class="label">今日盈亏</div><div class="value" id="todayPnl">--</div><div class="sub">交易 <span id="todayTrades">0</span> 笔</div></div>
+<div class="card"><div class="label">持仓</div><div class="value cyan" id="openPositions">0</div><div class="sub">余额 <span id="balance">--</span></div></div>
+<div class="card"><div class="label">胜率</div><div class="value" id="winRate">--</div><div class="sub">总交易 <span id="totalTrades">0</span> 笔</div></div>
+</div>
+
+<div class="section">信号统计</div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="card"><div class="label cyan">SMA Crossover</div><div class="value cyan" id="smaCount">0</div><div class="sub">信号总数</div></div>
+<div class="card"><div class="label yellow">OBI</div><div class="value yellow" id="obiCount">0</div><div class="sub">信号总数</div></div>
+</div>
+
+<div class="section">最近信号</div>
+<table><thead><tr><th>时间</th><th>策略</th><th>币种</th><th>动作</th><th>置信度</th><th>价格</th><th>状态</th></tr></thead>
+<tbody id="signalsBody"><tr><td colspan="7" class="empty">等待数据...</td></tr></tbody></table>
+
+<div class="section">持仓</div>
+<table><thead><tr><th>币种</th><th>方向</th><th>数量</th><th>开仓价</th><th>未实现盈亏</th></tr></thead>
+<tbody id="positionsBody"><tr><td colspan="5" class="empty">无持仓</td></tr></tbody></table>
+
+<div class="section">交易记录</div>
+<table><thead><tr><th>时间</th><th>币种</th><th>方向</th><th>数量</th><th>价格</th><th>盈亏</th></tr></thead>
+<tbody id="tradesBody"><tr><td colspan="6" class="empty">无交易</td></tr></tbody></table>
+
+<script>
+const API = '';  // 相对路径
+
+function fmt(n,d){return(parseFloat(n)||0).toFixed(d||2)}
+function ta(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<5)return'刚刚';if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';return Math.floor(s/3600)+'h'}
+
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('updateTime').textContent='更新: '+n.toLocaleTimeString();
+},1000);
+
+async function load(){
+  try{
+    const[sum,sigs,pos,trades]=await Promise.all([
+      fetch(API+'/api/summary').then(r=>r.json()),
+      fetch(API+'/api/signals?limit=50').then(r=>r.json()),
+      fetch(API+'/api/positions').then(r=>r.json()),
+      fetch(API+'/api/trades?limit=10').then(r=>r.json()),
+    ]);
+    
+    const tp=sum.totalPnlInclUnrealized||0;
+    document.getElementById('totalPnl').textContent=(tp>=0?'+':'')+fmt(tp);
+    document.getElementById('totalPnl').className='value'+(tp>=0?' green':' red');
+    document.getElementById('realizedPnl').textContent=(sum.totalPnl>=0?'+':'')+fmt(sum.totalPnl);
+    document.getElementById('unrealizedPnl').textContent=(sum.unrealizedPnl>=0?'+':'')+fmt(sum.unrealizedPnl);
+    
+    const td=sum.todayPnl||0;
+    document.getElementById('todayPnl').textContent=(td>=0?'+':'')+fmt(td);
+    document.getElementById('todayPnl').className='value'+(td>=0?' green':' red');
+    document.getElementById('todayTrades').textContent=sum.todayTrades||0;
+    document.getElementById('openPositions').textContent=sum.openPositions||0;
+    document.getElementById('balance').textContent=sum.balance?fmt(sum.balance):'-';
+    
+    const wr=sum.winRate||0;
+    document.getElementById('winRate').textContent=wr+'%';
+    document.getElementById('winRate').className='value'+(wr>=50?' green':' red');
+    document.getElementById('totalTrades').textContent=sum.totalTrades||0;
+    
+    let sma=0,obi=0;
+    sigs.forEach(s=>{if(s.signalId&&s.signalId.startsWith('sma'))sma++;else if(s.signalId&&s.signalId.startsWith('orderbook'))obi++});
+    document.getElementById('smaCount').textContent=sma;
+    document.getElementById('obiCount').textContent=obi;
+    
+    const sb=document.getElementById('signalsBody');
+    if(!sigs.length){sb.innerHTML='<tr><td colspan="7" class="empty">无信号</td></tr>'}
+    else{
+      sb.innerHTML='';
+      sigs.slice(0,30).forEach(s=>{
+        const isSma=s.signalId&&s.signalId.startsWith('sma');
+        const sn=isSma?'SMA':'OBI';
+        sb.innerHTML+='<tr><td>'+ta(s.timestamp)+'</td><td style="color:'+(isSma?'#00d2ff':'#ffa726')+'">'+sn+'</td><td>'+s.symbol+'</td><td style="color:'+(s.action==='long'?'#00e676':s.action==='short'?'#ff6b6b':'#8892b0')+'">'+s.action+'</td><td>'+Math.round(s.confidence)+'%</td><td>'+(s.signalPrice?fmt(s.signalPrice):'-')+'</td><td>'+(s.accepted?'YES':'NO')+'</td></tr>';
+      });
+    }
+    
+    const pb=document.getElementById('positionsBody');
+    const ps=pos.positions||[];
+    if(!ps.length){pb.innerHTML='<tr><td colspan="5" class="empty">无持仓</td></tr>'}
+    else{
+      pb.innerHTML='';
+      ps.forEach(p=>{pb.innerHTML+='<tr><td>'+p.symbol+'</td><td style="color:'+(p.side==='long'?'#00e676':'#ff6b6b')+'">'+p.side+'</td><td>'+p.size+'</td><td>'+fmt(p.entryPrice)+'</td><td style="color:'+(p.unrealizedPnl>=0?'#00e676':'#ff6b6b')+'">'+fmt(p.unrealizedPnl,4)+'</td></tr>'});
+    }
+    
+    const tb=document.getElementById('tradesBody');
+    if(!trades.length){tb.innerHTML='<tr><td colspan="6" class="empty">无交易</td></tr>'}
+    else{
+      tb.innerHTML='';
+      trades.forEach(t=>{const p=parseFloat(t.pnl||0);tb.innerHTML+='<tr><td>'+ta(t.timestamp)+'</td><td>'+t.symbol+'</td><td>'+t.side+'</td><td>'+t.size+'</td><td>'+fmt(parseFloat(t.price))+'</td><td style="color:'+(p>=0?'#00e676':'#ff6b6b')+'">'+fmt(p,4)+'</td></tr>'});
+    }
+    
+  }catch(e){
+    document.getElementById('signalsBody').innerHTML='<tr><td colspan="7" class="empty">连接失败</td></tr>';
+  }
+}
+load();
+setInterval(load,5000);
+</script>
+</body></html>

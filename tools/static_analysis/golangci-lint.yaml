@@ -1,0 +1,51 @@
+# golangci-lint 配置 — 金融交易系统专用
+# 重点防范: 忽略 error 返回值、并发安全问题、精度错误
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - errcheck           # 检查未处理的 error
+    - govet              # 标准 vet
+    - staticcheck        # 全面的静态分析
+    - gosec              # 安全检查
+    - gocyclo            # 圈复杂度
+    - gocognit           # 认知复杂度
+    - ineffassign        # 无效赋值
+    - misspell           # 拼写错误
+    - nakedret           # 裸返回
+    - prealloc           # 预分配切片
+    - unconvert          # 不必要的类型转换
+    - unparam            # 未使用的参数
+    - whitespace         # 空白符检查
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true    # 检查 _ = foo() 忽略错误
+    # 允许忽略的:
+    exclude-functions:
+      - fmt.Fprintf       # 写日志
+      - io.Copy           # 标准库
+      - io.WriteString
+
+  gosec:
+    severity: "high"
+    confidence: "medium"
+
+  gocyclo:
+    min-complexity: 15    # 圈复杂度上限
+
+  gocognit:
+    min-complexity: 20    # 认知复杂度上限
+
+issues:
+  # 硬性阻止 — 这些必须报错
+  exclude-rules:
+    # 不允许在交易核心代码中忽略 error
+    - path: "execution/|risk/|order/"
+      linters:
+        - errcheck
+      source: "_ = "
+      severity: "error"

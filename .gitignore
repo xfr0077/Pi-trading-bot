@@ -1,0 +1,47 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# === Node / TypeScript ===
+node_modules/
+dist/
+*.tsbuildinfo
+
+# === Environment (contains private keys) ===
+.env
+.env.local
+*.pem
+*.key
+certs/
+
+# === IDE / OS ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === Data (generated) ===
+data/*.csv
+data/*.db
+data/*.json
+data/local_state.db
+
+# === CodeGraph ===
+.codegraph/
+
+# === Logs ===
+logs/
+*.log
+
+# === Reports ===
+reports/

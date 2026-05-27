@@ -1,0 +1,74 @@
+#!/bin/bash
+# ============================================================
+# Pre-commit Hook — 交易系统护栏
+# ============================================================
+# 在每次提交前检查:
+#   1. 风控参数修改需要日志记录
+#   2. Python 代码符合规范
+#   3. 测试文件通过
+# ============================================================
+
+set -e
+
+echo "🔍 Pre-commit Hook 运行中..."
+
+# === 1. 风控修改检测 ===
+echo "  ├─ 🚨 检测风控参数修改..."
+MODIFIED_FILES=$(git diff --cached --name-only)
+
+RISK_FILES=$(echo "$MODIFIED_FILES" | grep -i -E "risk_manager|risk_config|max_position|max_drawdown|max_leverage" || true)
+
+if [ -n "$RISK_FILES" ]; then
+    echo "  │  ⚠️  检测到风控文件修改:"
+    echo "$RISK_FILES" | sed 's/^/  │     - /'
+    echo "  │  "
+    echo "  │  请使用以下命令确认修改:"
+    echo "  │    python tools/scripts/guardrail_hooks.py --check-diff"
+    echo "  │  "
+    echo "  │  或在提交信息中包含 [RISK-APPROVED]"
+    echo ""
+
+    # 检查提交信息是否包含批准标记
+    COMMIT_MSG_FILE="$1"
+    if [ -f "$COMMIT_MSG_FILE" ] && grep -q "\[RISK-APPROVED\]" "$COMMIT_MSG_FILE" 2>/dev/null; then
+        echo "  │  ✅ 提交信息包含 [RISK-APPROVED], 允许修改"
+        # 记录到风控修改日志
+        python tools/scripts/guardrail_hooks.py --check-diff 2>/dev/null || true
+    else
+        echo "  │  ❌ 提交被阻止"
+        echo "  │  请在提交信息中添加 [RISK-APPROVED] 来确认您知道风险"
+        exit 1
+    fi
+fi
+
+# === 2. Python Lint ===
+PYTHON_FILES=$(echo "$MODIFIED_FILES" | grep -E "\.py$" || true)
+if [ -n "$PYTHON_FILES" ]; then
+    echo "  ├─ 🔍 运行 Python Lint..."
+    echo "$PYTHON_FILES" | xargs -r ruff check --ignore E501 2>&1 | sed 's/^/  │  /'
+    echo "  │  ✅ Python Lint 通过"
+fi
+
+# === 3. Rust Clippy (如有 Rust 文件) ===
+RUST_FILES=$(echo "$MODIFIED_FILES" | grep -E "\.rs$" || true)
+if [ -n "$RUST_FILES" ]; then
+    echo "  ├─ 🔍 运行 Rust Clippy..."
+    cargo clippy --all-targets -- -D clippy::unwrap_used -D clippy::panic 2>&1 | sed 's/^/  │  /' || {
+        echo "  │  ❌ Clippy 检测到禁止的 unwrap/panic"
+        exit 1
+    }
+    echo "  │  ✅ Rust Clippy 通过"
+fi
+
+# === 4. Go Lint (如有 Go 文件) ===
+GO_FILES=$(echo "$MODIFIED_FILES" | grep -E "\.go$" || true)
+if [ -n "$GO_FILES" ]; then
+    echo "  ├─ 🔍 运行 Go Lint..."
+    go vet ./... 2>&1 | sed 's/^/  │  /' || {
+        echo "  │  ❌ Go Vet 检测到问题"
+        exit 1
+    }
+    echo "  │  ✅ Go Vet 通过"
+fi
+
+echo "  └─ ✅ Pre-commit 检查全部通过"

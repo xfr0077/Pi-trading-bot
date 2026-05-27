@@ -1,0 +1,43 @@
+# Rust Clippy 配置 — 金融交易系统专用
+# 重点防范: unwrap() 滥用、panic 风险、精度错误
+
+# 禁止级别 (Deny) — 编译错误
+deny = [
+    "unwrap_used",                  # 禁止 unwrap()，必须用 expect 或 match
+    "expect_used",                  # 禁止 expect()，必须显式处理错误
+    "panic",                        # 禁止 panic!
+    "todo",                         # 禁止遗留 TODO
+    "unimplemented",                # 禁止遗留 unimplemented!
+    "unreachable",                  # 禁止 unreachable!
+    "as_conversions",               # 禁止 as 类型转换，用 try_from/from
+    "cast_lossless",                # 禁止有精度损失的 cast
+    "cast_possible_truncation",     # 禁止截断 cast
+    "cast_possible_wrap",           # 禁止回绕 cast
+    "cast_sign_loss",               # 禁止有符号→无符号丢失符号
+    "float_arithmetic",             # 禁止浮点运算（交易系统禁止）
+    "integer_arithmetic",           # 检查整数溢出
+    "modulo_one",                   # 禁止 % 1
+    "modulo_arithmetic",            # 禁止可能 panic 的取模
+    "indexing_slicing",             # 禁止直接索引，必须用 .get()
+    "panic_in_result_fn",           # Result 函数中禁止 panic
+    "missing_panics_doc",           # 可能 panic 的函数必须文档说明
+]
+
+# 警告级别
+warn = [
+    "large_enum_variant",
+    "too_many_arguments",
+    "cognitive_complexity",
+    "missing_errors_doc",
+    "missing_safety_doc",
+    "print_stdout",                 # 不用 println，用 log
+    "print_stderr",
+    "wildcard_enum_match_arm",
+    "default_numeric_fallback",
+]
+
+# 允许
+allow = [
+    "module_name_repetitions",
+    "enum_variant_names",
+]

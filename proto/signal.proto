@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package signal;
+
+service SignalService {
+  rpc SendSignal(TradingSignal) returns (SignalAck);
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+}
+
+message TradingSignal {
+  string signal_id = 1;
+  string symbol = 2;
+  string action = 3;  // "long", "short", "close"
+  // 🔴 价格字段用 string 传递, 禁止使用 double
+  string stop_loss = 4;
+  string take_profit = 5;
+  double confidence = 6;       // 百分比 0-100
+  string position_size = 7;    // string 避免浮点精度损失
+  int64 timestamp = 8;
+  string signal_price = 9;     // string 避免浮点精度损失
+  int32 max_slippage_bps = 10;
+  int64 order_ttl_ms = 11;
+  string order_type = 12;
+}
+
+message PositionInfo {
+  string symbol = 1;
+  string side = 2;      // "long", "short", ""
+  double size = 3;
+  double entry_price = 4;
+  double unrealized_pnl = 5;
+  double realized_pnl = 6;
+}
+
+message SignalAck {
+  string signal_id = 1;
+  bool accepted = 2;
+  string reason = 3;
+  PositionInfo position = 4;   // 当前币种的持仓信息（如果有）
+}
+
+message HealthRequest {}
+message HealthResponse {
+  bool healthy = 1;
+  string version = 2;
+}
