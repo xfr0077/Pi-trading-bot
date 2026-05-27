@@ -812,12 +812,12 @@ export class SignalRouter {
         return reject('NO_POSITION_TO_CLOSE');
       }
     } else if (signal.action === 'long' || signal.action === 'short') {
-      if (pos && pos.size > 0 && pos.side === signal.action) {
-        return reject('POSITION_ALREADY_OPEN');
-      }
-      // Flip: existing position in opposite direction - close + reopen
-      if (pos && pos.size > 0 && pos.side !== signal.action) {
-        console.log('[SignalRouter] Flip ' + pos.side + ' -> ' + signal.action + ' ' + signal.symbol);
+      if (pos && pos.size > 0) {
+        // 有持仓时: 同方向拒绝 (POSITION_ALREADY_OPEN), 反方向也拒绝 (先 close 再开新方向)
+        if (pos.side === signal.action) {
+          return reject('POSITION_ALREADY_OPEN');
+        }
+        return reject('POSITION_EXISTS_OPPOSITE_DIRECTION: close existing position first');
       }
     }
 
@@ -862,15 +862,9 @@ export class SignalRouter {
 
     // 创建订单
     // close 信号使用实际持仓大小开平仓单，而非 dynamicSize
-    // flip 信号 (long↔short): 需平掉现有仓位 + 开新方向仓位
-    const isFlip = pos && pos.size > 0 &&
-      ((processedSignal.action === 'long' && pos.side === 'short') ||
-       (processedSignal.action === 'short' && pos.side === 'long'));
     const orderSize = processedSignal.action === 'close' && pos
       ? Math.abs(pos.size)
-      : isFlip
-        ? Math.abs(pos.size) + dynamicSize  // 平旧仓 + 开新仓
-        : dynamicSize;
+      : dynamicSize;
 
     const order = this.orderManager.createOrder({
       signalId: processedSignal.signalId,
@@ -940,9 +934,7 @@ export class SignalRouter {
     this.orderManager.updateStatus(order.clientOrderId, 'submitted', exchangeOrderId);
 
     // C5: Update shadow position AFTER successful submission
-    // For flips, the pending order will change total exposure by orderSize (close old + open new)
-    const shadowDelta = isFlip ? orderSize : dynamicSize;
-    this.riskEngine.updateShadowPosition(signal.symbol, shadowDelta);
+    this.riskEngine.updateShadowPosition(signal.symbol, dynamicSize);
 
     // 设置超时定时�?
     this.timeoutManager.schedule(order.clientOrderId, ttlMs, async () => {

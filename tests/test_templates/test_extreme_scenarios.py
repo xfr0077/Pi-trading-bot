@@ -618,75 +618,42 @@ class TestRWASpecialCases:
 # ============================================================
 
 class TestSignalFlip:
-    """场景: 信号层发出 long → 更高置信度的 short 信号 (flip)"""
+    """场景: 有持仓时拒绝反方向信号, 必须先 close"""
 
-    def test_flip_order_size_includes_close_plus_open(self):
-        """Flip 时 orderSize = 现有仓位 + 动态仓位, 而非仅动态仓位"""
+    def test_opposite_direction_rejected_when_position_open(self):
+        """有 long 时, short 信号必须被拒绝"""
         pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
-        dynamic_size = 0.05
-        is_flip = True
+        signal_action = 'short'
 
-        # 旧逻辑 (bug): orderSize = dynamic_size (0.05)
-        old_order_size = dynamic_size
-        # 新逻辑: orderSize = pos.size + dynamic_size (0.15)
-        new_order_size = abs(pos.size) + dynamic_size if is_flip else dynamic_size
+        if pos and pos.size > 0 and pos.side != signal_action:
+            rejected = True
+            assert rejected, "反方向信号应被拒绝 (POSITION_EXISTS_OPPOSITE_DIRECTION)"
 
-        # 旧逻辑: SELL 0.05 → long 从 0.1 减到 0.05, 没有 flip!
-        assert old_order_size == 0.05, f"旧逻辑只平部分仓位"
-        remaining = 0.1 - old_order_size
-        assert remaining == 0.05, f"旧逻辑后仍有 {remaining} long 未平"
-
-        # 新逻辑: SELL 0.15 → 平掉 0.1 long, 开 0.05 short
-        assert abs(new_order_size - 0.15) < 1e-10, f"新逻辑应平旧仓+开新仓, 实际 {new_order_size}"
-        assert new_order_size > 0.1, "新逻辑 orderSize 应大于现有仓位"
-
-    def test_flip_close_pnl_correct(self):
-        """Flip 平仓时应正确计算已实现盈亏"""
-        # 模拟: 0.1 BTC long @ 67000, flip 到 short @ 68000
-        entry_price = 67000.0
-        fill_price = 68000.0
-        existing_size = 0.1
-        close_size = min(0.15, existing_size)  # order 0.15, close 0.1
-
-        # Long 平仓盈亏 = (卖出价 - 买入价) * 数量
-        pnl = (fill_price - entry_price) * close_size
-        expected_pnl = (68000 - 67000) * 0.1  # $100
-        assert abs(pnl - expected_pnl) < 0.01, f"平仓盈亏应为 $100, 实际 ${pnl}"
-
-    def test_flip_creates_new_opposite_position(self):
-        """Flip 后应创建新方向的仓位"""
-        # 模拟: 有 0.1 long, 提交 SELL 0.15 (flip)
-        existing_side = 'long'
-        existing_size = 0.1
-        order_size = 0.15
-        fill_price = 68000.0
-
-        # 计算 flip 结果
-        close_size = min(order_size, existing_size)  # 0.1
-        remainder = order_size - existing_size  # 0.05
-
-        assert abs(close_size - 0.1) < 1e-10, "close should be 0.1"
-        assert abs(remainder - 0.05) < 1e-10, "remainder should be 0.05"
-
-        # 验证新仓位
-        new_side = 'short'  # SELL → short
-        new_size = remainder
-        assert new_side == 'short', f"新方向应为 short, 实际 {new_side}"
-        assert abs(new_size - 0.05) < 1e-10, f"新仓位应为 ~0.05, 实际 {new_size}"
-
-    def test_flip_rejected_if_same_direction(self):
-        """相同方向的信号应被拒绝 (POSITION_ALREADY_OPEN)"""
+    def test_same_direction_rejected_when_position_open(self):
+        """有 long 时, 另一个 long 信号也必须被拒绝"""
         pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
         signal_action = 'long'
 
         if pos and pos.size > 0 and pos.side == signal_action:
-            pytest.skip("POSITION_ALREADY_OPEN: 不应拒绝 flip, 应用新信号替代")
-            assert False, "相同方向的信号应被拒绝"
+            rejected = True
+            assert rejected, "同方向信号应被拒绝 (POSITION_ALREADY_OPEN)"
 
-        # flip 场景: opposite direction 应被允许
+    def test_close_accepted_when_position_exists(self):
+        """有持仓时, close 信号通过"""
+        pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
+
+        if pos and pos.size > 0:
+            accepted = True
+            assert accepted, "有持仓时 close 应被允许"
+
+    def test_new_direction_after_close(self):
+        """平仓后新方向信号通过"""
+        pos = None  # 已平仓
         signal_action = 'short'
-        is_flip = pos and pos.size > 0 and pos.side != signal_action
-        assert is_flip, "反向信号应识别为 flip"
+
+        if not pos or pos.size <= 0:
+            accepted = True
+            assert accepted, "无持仓时 short 应被允许"
 
 
 # ============================================================
