@@ -57,26 +57,20 @@
       retries: 3
       start_period: 5s
 
-  python-ai:
+  obi-runner:
     build:
       context: ./python-ai
       dockerfile: Dockerfile
     environment:
-      - REDIS_URL=redis://redis:6379
       - TS_ENGINE_GRPC_URL=ts-engine:50051
-      - MODEL_PATH=/app/models/model.onnx
-      - CONFIDENCE_THRESHOLD=55
-      - FEATURE_WINDOW=100
-      - SYMBOLS=${SYMBOLS:-BTC_USDT_Perp,ETH_USDT_Perp}
-      - STOP_LOSS_PCT=${STOP_LOSS_PCT:-0.98}
-      - TAKE_PROFIT_PCT=${TAKE_PROFIT_PCT:-1.02}
-      - MAX_SLIPPAGE_BPS=10
-      - POSITION_SIZE=${MAX_POSITION_SIZE:-0.1}
-      - USE_LEGACY_FEATURES=false
-      - INFERENCE_INTERVAL_SECONDS=30
+      - SYMBOLS=${SYMBOLS:-ETH_USDT_Perp,BTC_USDT_Perp}
+      - LIGHTER_API_KEY_INDEX=${LIGHTER_API_KEY_INDEX}
+      - LIGHTER_API_PRIVATE_KEY=${LIGHTER_API_PRIVATE_KEY}
+      - LIGHTER_ACCOUNT_INDEX=${LIGHTER_ACCOUNT_INDEX}
+      - LIGHTER_BASE_URL=${LIGHTER_BASE_URL}
+      - OBI_INTERVAL_SECONDS=15
+      - PORTFOLIO_VALUE=10000
     depends_on:
-      redis:
-        condition: service_healthy
       ts-engine:
         condition: service_healthy
     restart: always

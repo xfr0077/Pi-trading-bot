@@ -9,8 +9,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ src/
-COPY models/ models/
 
-RUN echo "*.pyc" > /.dockerignore && echo "__pycache__" >> /.dockerignore && echo "*.pyc" >> /.dockerignore
-
-CMD ["python", "-m", "src.main"]
+CMD ["python", "-m", "src.obi_runner"]
