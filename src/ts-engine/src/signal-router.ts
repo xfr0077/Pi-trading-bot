@@ -81,6 +81,8 @@ export class SignalRouter {
   public signalHistory: Array<{ signalId: string; symbol: string; action: string; confidence: number; positionSize: number; signalPrice: number; accepted: boolean; reason: string; timestamp: number }> = [];
   private readonly MAX_SIGNAL_HISTORY = 200;
   private _lastPythonAiPing: number = 0;
+  // 追踪每个 symbol 当前持仓的入口信号置信度，用于 flip 决策
+  private positionConfidence = new Map<string, number>();
 
   constructor(config: Config) {
     this.config = config;
@@ -813,11 +815,17 @@ export class SignalRouter {
       }
     } else if (signal.action === 'long' || signal.action === 'short') {
       if (pos && pos.size > 0) {
-        // 有持仓时: 同方向拒绝 (POSITION_ALREADY_OPEN), 反方向也拒绝 (先 close 再开新方向)
+        // 同方向拒绝 (已有 long 又来 long 信号)
         if (pos.side === signal.action) {
           return reject('POSITION_ALREADY_OPEN');
         }
-        return reject('POSITION_EXISTS_OPPOSITE_DIRECTION: close existing position first');
+        // 反方向信号 (flip): 跟更高置信度的信号走
+        const entryConfidence = this.positionConfidence.get(signal.symbol) || 0;
+        if (signal.confidence > entryConfidence) {
+          console.log(`[SignalRouter] Flip ${pos.side} -> ${signal.action} ${signal.symbol} (conf ${entryConfidence}% -> ${signal.confidence}%)`);
+        } else {
+          return reject(`FLIP_CONFIDENCE_TOO_LOW: position entered at ${entryConfidence}%, signal at ${signal.confidence}%`);
+        }
       }
     }
 
@@ -862,9 +870,15 @@ export class SignalRouter {
 
     // 创建订单
     // close 信号使用实际持仓大小开平仓单，而非 dynamicSize
+    // flip 信号: orderSize = 旧仓大小 + 新仓大小 (平旧开新)
+    const isFlip = pos && pos.size > 0 &&
+      ((processedSignal.action === 'long' && pos.side === 'short') ||
+       (processedSignal.action === 'short' && pos.side === 'long'));
     const orderSize = processedSignal.action === 'close' && pos
       ? Math.abs(pos.size)
-      : dynamicSize;
+      : isFlip
+        ? Math.abs(pos.size) + dynamicSize
+        : dynamicSize;
 
     const order = this.orderManager.createOrder({
       signalId: processedSignal.signalId,
@@ -907,7 +921,10 @@ export class SignalRouter {
       price: currentPriceData.lastPrice,
     };
 
-    // 同步�?positionTracker（必须在 submitOrder 之前，确�?handleOrderUpdate 能正确移除）
+    // 先记录信号到历史（必须在 submitOrder 之前，防止市场单成交回调时找不到信�?)
+    this.recordSignal(signal, { accepted: true, reason: '' });
+
+    // 同步到 positionTracker（必须在 submitOrder 之前）
     this.positionTracker.addOpenOrder(order.clientOrderId, {
       orderId: '',
       symbol: order.symbol,
@@ -934,7 +951,9 @@ export class SignalRouter {
     this.orderManager.updateStatus(order.clientOrderId, 'submitted', exchangeOrderId);
 
     // C5: Update shadow position AFTER successful submission
-    this.riskEngine.updateShadowPosition(signal.symbol, dynamicSize);
+    // flip 时 pending order 会改变的总敞口 = 平旧仓 + 开新仓
+    const shadowDelta = isFlip ? orderSize : dynamicSize;
+    this.riskEngine.updateShadowPosition(signal.symbol, shadowDelta);
 
     // 设置超时定时�?
     this.timeoutManager.schedule(order.clientOrderId, ttlMs, async () => {
@@ -968,7 +987,6 @@ export class SignalRouter {
 
     console.log(`[SignalRouter] Order submitted: ${order.clientOrderId} -> ${exchangeOrderId}`);
 
-    this.recordSignal(signal, { accepted: true, reason: '' });
     return { accepted: true, reason: '' };
   }
 
@@ -994,6 +1012,16 @@ export class SignalRouter {
       const fillPrice = parseFloat(update.fillPrice || String(order.limitPrice));
       const fillPnl = this.positionTracker.onOrderFilled(order.symbol, order.side, order.size, fillPrice);
       this.positionTracker.removeOpenOrder(order.clientOrderId);
+
+      // 跟踪新仓位 / flip 后仓位的入口置信度 (用于后续 flip 决策)
+      const updatedPosAfter = this.positionTracker.getPosition(order.symbol);
+      if (updatedPosAfter && updatedPosAfter.size > 0) {
+        // 从信号历史查找该订单对应的信号置信度
+        const signalRecord = this.signalHistory.find(s => s.signalId === order.signalId);
+        if (signalRecord) {
+          this.positionConfidence.set(order.symbol, signalRecord.confidence);
+        }
+      }
       // Correctly update position in SQLite: reduce existing if opposite direction
       // 使用 PositionTracker 的最新数据（�?realizedPnl），确保与内存一�?
       const newSide = order.side === 'buy' ? 'long' : 'short';

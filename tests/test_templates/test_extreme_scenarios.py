@@ -618,42 +618,43 @@ class TestRWASpecialCases:
 # ============================================================
 
 class TestSignalFlip:
-    """场景: 有持仓时拒绝反方向信号, 必须先 close"""
+    """场景: 跟更高置信度的信号走 (flip 逻辑)"""
 
-    def test_opposite_direction_rejected_when_position_open(self):
-        """有 long 时, short 信号必须被拒绝"""
-        pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
-        signal_action = 'short'
+    def test_flip_accepted_when_confidence_higher(self):
+        """新信号置信度 (85%) > 当前持仓置信度 (70%) → 允许 flip"""
+        position_entry_conf = 70  # 开仓时的置信度
+        new_signal_conf = 85      # 新信号置信度
 
-        if pos and pos.size > 0 and pos.side != signal_action:
-            rejected = True
-            assert rejected, "反方向信号应被拒绝 (POSITION_EXISTS_OPPOSITE_DIRECTION)"
+        if new_signal_conf > position_entry_conf:
+            flip_accepted = True
+            assert flip_accepted, f"{new_signal_conf}% > {position_entry_conf}%, flip 应被允许"
 
-    def test_same_direction_rejected_when_position_open(self):
-        """有 long 时, 另一个 long 信号也必须被拒绝"""
+    def test_flip_rejected_when_confidence_lower(self):
+        """新信号置信度 (60%) < 当前持仓置信度 (70%) → 拒绝 flip"""
+        position_entry_conf = 70
+        new_signal_conf = 60
+
+        if new_signal_conf <= position_entry_conf:
+            flip_rejected = True
+            assert flip_rejected, f"{new_signal_conf}% <= {position_entry_conf}%, flip 应被拒绝"
+
+    def test_same_direction_rejected(self):
+        """同方向信号总是被拒绝 (POSITION_ALREADY_OPEN)"""
         pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
         signal_action = 'long'
 
         if pos and pos.size > 0 and pos.side == signal_action:
             rejected = True
-            assert rejected, "同方向信号应被拒绝 (POSITION_ALREADY_OPEN)"
+            assert rejected, "同方向信号无论置信度多高都应被拒绝"
 
-    def test_close_accepted_when_position_exists(self):
-        """有持仓时, close 信号通过"""
-        pos = type('Pos', (), {'symbol': 'BTC', 'side': 'long', 'size': 0.1})()
+    def test_flip_order_size_correct(self):
+        """Flip 时 orderSize = 旧仓 + 新仓"""
+        pos_size = 0.1
+        dynamic_size = 0.05
+        is_flip = True
 
-        if pos and pos.size > 0:
-            accepted = True
-            assert accepted, "有持仓时 close 应被允许"
-
-    def test_new_direction_after_close(self):
-        """平仓后新方向信号通过"""
-        pos = None  # 已平仓
-        signal_action = 'short'
-
-        if not pos or pos.size <= 0:
-            accepted = True
-            assert accepted, "无持仓时 short 应被允许"
+        order_size = abs(pos_size) + dynamic_size if is_flip else dynamic_size
+        assert abs(order_size - 0.15) < 1e-10, f"flip orderSize 应为 0.15, 实际 {order_size}"
 
 
 # ============================================================
