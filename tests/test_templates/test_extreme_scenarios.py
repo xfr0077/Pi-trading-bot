@@ -13,10 +13,8 @@
 
 import pytest
 import time
-import json
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
-from typing import Optional, Dict, Any, Callable
-from unittest.mock import Mock, MagicMock, patch
+from typing import Optional, Callable
 
 
 # ============================================================
@@ -279,7 +277,7 @@ class TestAPITimeout:
         """恢复后必须全量同步状态"""
         api = MockDexAPI()
         # 模拟宕机前有状态
-        oid1 = api.submit_order({'symbol': 'BTC', 'side': 'buy', 'size': 0.1})
+        api.submit_order({'symbol': 'BTC', 'side': 'buy', 'size': 0.1})
 
         # 宕机恢复
         api.set_fail_mode(None)
